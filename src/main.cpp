@@ -7,10 +7,7 @@
 #include "HardwareSerial.h"
 #include "esp32-hal-gpio.h"
 #include "esp32-hal.h"
-
-
-#define BUTTON 35
-#define SWITCH 36
+#include "Setup.hpp"
 
 Adafruit_SSD1306 display = Adafruit_SSD1306(128, 64, &Wire, -1);
 Face face = Face(display);
@@ -18,11 +15,9 @@ Emotion emot[] = {Emotion::Neutral, Emotion::Angry, Emotion::Ashamed, Emotion::H
 int indexEmot = 0;
 
 void setup() {
-    Serial.begin(115200);
-    face.begin();
-    pinMode(BUTTON, INPUT_PULLUP);
-    pinMode(SWITCH, INPUT_PULLUP);
     face.setEmotion(Emotion::Neutral);
+    Setup::setInput(face);
+    Setup::setWifi();
 }
 
 void loop() {
