@@ -1,4 +1,6 @@
 #pragma once
+#include "Arduino.h"
+#include "components/Emotion.hpp"
 #include "components/Face.hpp"
 #include "HardwareSerial.h"
 #include "Secrets.hpp"
@@ -7,6 +9,7 @@
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WebServer.h>
+#include <iterator>
 #include "controllers/healthController.hpp"
 
 #define BUTTON 35
@@ -39,11 +42,24 @@ public:
         Serial.println("Linn est exposé sur : linn.local");
     }
 
-    static void setWebServ(WebServer& srv) {
+    static void setWebServ(WebServer& srv, Face& face) {
+        const char * headerKeys[] = {"X-API-Key", "Authorization"};
+
         HealthController::registerRoutes(srv);
-        srv.onNotFound([&srv]() {
+
+        srv.onNotFound([&srv, &face]() {
+            face.setEmotion(Emotion::Angry);
             srv.send(404, "text/plain", "Nothing here");
         });
+
+        srv.collectHeaders(headerKeys, std::size(headerKeys));
         srv.begin();
+    }
+
+    static bool checkWebServKey(std::string& key) {
+        for (size_t x = 0; x < std::size(apiKeys); x++) {
+            if (apiKeys[x] == key) return true;
+        }
+        return false;
     }
 };

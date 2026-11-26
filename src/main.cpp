@@ -20,7 +20,7 @@ void setup() {
     Setup::setInput(face);
     face.setEmotion(Emotion::Neutral);
     Setup::setWifi();
-    Setup::setWebServ(server);
+    Setup::setWebServ(server, face);
 }
 
 void loop() {
