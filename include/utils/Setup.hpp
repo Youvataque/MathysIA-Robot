@@ -1,11 +1,13 @@
 #pragma once
-#include "Face.hpp"
+#include "components/Face.hpp"
 #include "HardwareSerial.h"
 #include "Secrets.hpp"
 #include "WiFiType.h"
 #include "esp32-hal.h"
 #include <WiFi.h>
-
+#include <ESPmDNS.h>
+#include <WebServer.h>
+#include "controllers/healthController.hpp"
 
 #define BUTTON 35
 #define SWITCH 36
@@ -33,6 +35,15 @@ public:
             ssid,
             WiFi.localIP().toString().c_str()
         );
+        MDNS.begin("linn");
+        Serial.println("Linn est exposé sur : linn.local");
     }
 
+    static void setWebServ(WebServer& srv) {
+        HealthController::registerRoutes(srv);
+        srv.onNotFound([&srv]() {
+            srv.send(404, "text/plain", "Nothing here");
+        });
+        srv.begin();
+    }
 };

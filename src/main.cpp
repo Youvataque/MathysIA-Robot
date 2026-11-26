@@ -2,25 +2,29 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
-#include "Emotion.hpp"
-#include "Face.hpp"
+#include "WebServer.h"
+#include "components/Emotion.hpp"
+#include "components/Face.hpp"
 #include "HardwareSerial.h"
 #include "esp32-hal-gpio.h"
 #include "esp32-hal.h"
-#include "Setup.hpp"
+#include "utils/Setup.hpp"
 
 Adafruit_SSD1306 display = Adafruit_SSD1306(128, 64, &Wire, -1);
+WebServer server = WebServer(80);
 Face face = Face(display);
 Emotion emot[] = {Emotion::Neutral, Emotion::Angry, Emotion::Ashamed, Emotion::Happy};
-int indexEmot = 0;
+int indexEmot = 1;
 
 void setup() {
-    face.setEmotion(Emotion::Neutral);
     Setup::setInput(face);
+    face.setEmotion(Emotion::Neutral);
     Setup::setWifi();
+    Setup::setWebServ(server);
 }
 
 void loop() {
+    server.handleClient();
     if (digitalRead(SWITCH) == LOW)
         return ;
 

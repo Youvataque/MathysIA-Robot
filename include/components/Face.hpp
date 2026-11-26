@@ -4,11 +4,12 @@
 #include <Wire.h>
 #include "Emotion.hpp"
 #include "FaceBitmaps.hpp"
+#include <optional>
 
 class Face {
 private:
 
-    Emotion _state = Emotion::Neutral;
+    std::optional<Emotion> _state;
     Adafruit_SSD1306& _display;
 
 public:
