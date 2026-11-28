@@ -3,16 +3,16 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
-#include "Emotion.hpp"
-#include "FaceBitmaps.hpp"
 #include <optional>
+#include "assets/Emotion.hpp"
+#include "assets/FaceBitmaps.hpp"
+#include "config/Pins.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Gère l'affichage du visage et des émotions de Linn sur l'écran OLED.
+// Service gérant l'affichage du visage et des émotions de Linn sur l'OLED.
 // Encapsule l'état courant et les appels matériels Adafruit_SSD1306.
-class Face {
+class FaceService {
 private:
-
     std::optional<Emotion> _state;
     Adafruit_SSD1306& _display;
 
@@ -37,16 +37,15 @@ private:
     }
 
 public:
+    ////////////////////////////////////////////////////////////////////////////
+    // Initialise FaceService avec une référence vers l'écran OLED.
+    FaceService(Adafruit_SSD1306& display): _display(display) {}
 
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise le composant Face avec une référence vers l'écran OLED.
-    Face(Adafruit_SSD1306& display): _display(display) {};
-
-    ////////////////////////////////////////////////////////////////////////////
-    // Démarre le bus I2C (pins 2, 1) et initialise le contrôleur SSD1306.
+    // Démarre le bus I2C et initialise le contrôleur OLED SSD1306.
     void begin() {
-        Wire.begin(2, 1);
-        _display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+        Wire.begin(Pins::OLED_SDA, Pins::OLED_SCL);
+        _display.begin(SSD1306_SWITCHCAPVCC, Pins::OLED_ADDR);
     }
 
     ////////////////////////////////////////////////////////////////////////////

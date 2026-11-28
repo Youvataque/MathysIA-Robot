@@ -9,25 +9,10 @@ compile_commands.json
 skills/
 
 # Secrets
-include/secrets.hpp
-
-# macOS
-.DS_Store
-# PlatformIO
-.pio/
-firmware.bin
-
-# Tooling / IDE / LSP
-.cache/
-.zed/
-compile_commands.json
-skills/
-
-# Secrets
-include/Secrets.hpp
-include/secrets.hpp
-include/Secret.hpp
-include/secret.hpp
+**/Secrets.hpp
+**/secrets.hpp
+**/Secret.hpp
+**/secret.hpp
 
 # macOS
 .DS_Store
