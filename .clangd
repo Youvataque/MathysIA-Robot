@@ -4,3 +4,7 @@ CompileFlags:
     - -mdisable-hardware-atomics
     - -fstrict-volatile-bitfields
     - -fno-tree-switch-conversion
+
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None

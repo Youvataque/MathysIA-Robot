@@ -1,9 +1,11 @@
 #pragma once
 
+#include <ArduinoJson.h>
 #include "HTTP_Method.h"
 #include "Secrets.hpp"
 #include "WebServer.h"
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 
 class BaseController {
@@ -18,7 +20,7 @@ protected:
     static void protectedRoute(WebServer& srv, const char* path, HTTPMethod method, WebServer::THandlerFunction handler) {
         srv.on(path, method, [&srv, handler]() {
             if (!isKeyValide(srv.header("X-API-Key"))) {
-                srv.send(401, "text/plain", "operation not permited !");
+                sendJsonMessage(srv, 401, "Operation not permitted !");
                 return ;
             }
             handler();
@@ -27,5 +29,14 @@ protected:
 
     static void openRoute(WebServer& srv, const char* path, HTTPMethod method, WebServer::THandlerFunction handler) {
         srv.on(path, method, handler);
+    }
+
+public:
+    static void sendJsonMessage(WebServer& srv, uint16_t code, const String& message) {
+        JsonDocument doc;
+        doc["message"] = message;
+        String output;
+        serializeJson(doc, output);
+        srv.send(code, "application/json", output);
     }
 };

@@ -1,7 +1,6 @@
 #pragma once
 #include <Arduino.h>
 #include <cstdint>
-#include "Emotion.hpp"
 
 // Bitmaps 128x64 (1 bit/pixel, horizontal MSB-first) generes depuis les SVG officiels de Linn.
 namespace FaceBitmaps {
@@ -275,18 +274,4 @@ namespace FaceBitmaps {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
     };
-
-    inline const uint8_t* forEmotion(Emotion emotion) {
-        switch (emotion) {
-            case Emotion::Neutral:
-                return NEUTRAL;
-            case Emotion::Angry:
-                return ANGRY;
-            case Emotion::Happy:
-                return HAPPY;
-            case Emotion::Ashamed:
-                return ASHAMED;
-        }
-        return NEUTRAL;
-    }
 }

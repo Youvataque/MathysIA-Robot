@@ -1,19 +1,24 @@
 #pragma once
-#include "Arduino.h"
 #include "components/Emotion.hpp"
 #include "components/Face.hpp"
 #include "HardwareSerial.h"
 #include "Secrets.hpp"
 #include "WiFiType.h"
+#include "controllers/BaseController.hpp"
+#include "controllers/FaceController.hpp"
 #include "esp32-hal.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WebServer.h>
 #include <iterator>
 #include "controllers/healthController.hpp"
+#include <ESP_I2S.h>
 
-#define BUTTON 35
-#define SWITCH 36
+#define SWITCH 4
+
+#define HP_LRC 7
+#define HP_BCLK 15
+#define HP_DIN 16
 
 class Setup {
 public:
@@ -21,8 +26,11 @@ public:
     static void setInput(Face& face){
         Serial.begin(115200);
         face.begin();
-        pinMode(BUTTON, INPUT_PULLUP);
         pinMode(SWITCH, INPUT_PULLUP);
+    }
+
+    static void setHp(I2SClass& i2s) {
+        i2s.setPins(HP_BCLK, HP_LRC, HP_DIN);
     }
 
     static void setWifi() {
@@ -46,20 +54,16 @@ public:
         const char * headerKeys[] = {"X-API-Key", "Authorization"};
 
         HealthController::registerRoutes(srv);
+        FaceController::registerRoutes(srv, face);
 
         srv.onNotFound([&srv, &face]() {
             face.setEmotion(Emotion::Angry);
-            srv.send(404, "text/plain", "Nothing here");
+            BaseController::sendJsonMessage(srv, 404, "Nothing here");
         });
 
         srv.collectHeaders(headerKeys, std::size(headerKeys));
         srv.begin();
     }
 
-    static bool checkWebServKey(std::string& key) {
-        for (size_t x = 0; x < std::size(apiKeys); x++) {
-            if (apiKeys[x] == key) return true;
-        }
-        return false;
-    }
+
 };

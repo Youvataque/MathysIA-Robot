@@ -1,4 +1,5 @@
 #pragma once
+#include <Arduino.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
@@ -12,6 +13,23 @@ private:
     std::optional<Emotion> _state;
     Adafruit_SSD1306& _display;
 
+    void apply(const EmotionItem& item) {
+        if (_state == item.value) {
+            return;
+        }
+        _display.clearDisplay();
+        _state = item.value;
+        _display.drawBitmap(
+            0,
+            0,
+            item.bitmap,
+            FaceBitmaps::WIDTH,
+            FaceBitmaps::HEIGHT,
+            SSD1306_WHITE
+        );
+        _display.display();
+    }
+
 public:
     Face(Adafruit_SSD1306& display): _display(display) {};
 
@@ -21,19 +39,21 @@ public:
     }
 
     void setEmotion(Emotion emotion) {
-        if (_state == emotion) {
-            return ;
+        for (const auto& item : EMOTIONS) {
+            if (item.value == emotion) {
+                apply(item);
+                return;
+            }
         }
-        _display.clearDisplay();
-        _state = emotion;
-        _display.drawBitmap(
-            0,
-            0,
-            FaceBitmaps::forEmotion(emotion),
-            FaceBitmaps::WIDTH,
-            FaceBitmaps::HEIGHT,
-            SSD1306_WHITE
-        );
-        _display.display();
+    }
+
+    bool setEmotion(const String& name) {
+        for (const auto& item : EMOTIONS) {
+            if (name.equalsIgnoreCase(item.name)) {
+                apply(item);
+                return true;
+            }
+        }
+        return false;
     }
 };
