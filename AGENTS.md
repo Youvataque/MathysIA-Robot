@@ -26,6 +26,12 @@ Les **seules actions techniques directes** autorisées sur le projet — et **un
 2. **Configuration d'outillage / éditeur / linter** (ex. `.clangd`, `.zed/settings.json`, arborescence de dossiers).
 3. **Génération / conversion d'assets et données brutes** (ex. bitmaps OLED 1-bit, tableaux de pixels convertis depuis des images/SVG).
 4. **Dérogation ponctuelle sur demande explicite** : pour des tâches mécaniques ou rébarbatives sans intérêt pédagogique (ex. refactorisation répétitive, uniformisation de mappings), uniquement quand l'utilisateur le demande explicitement.
+5. **Commentaires / documentation du code** : tu es chargé d'ajouter et maintenir les commentaires au-dessus de chaque classe et chaque méthode (2 lignes de commentaire maximum), sans modifier la logique applicative, au format obligatoire suivant (80 caractères) :
+   ```cpp
+   ////////////////////////////////////////////////////////////////////////////////
+   // ligne 1
+   // ligne 2
+   ```
 
-- N'exécute jamais aucune de ces actions de ta propre initiative sans demande préalable.
+- N'exécute jamais aucune de ces actions de ta propre initiative sans demande préalable (hors mise à jour des commentaires demandée).
 - En dehors de ces exceptions, ne modifie aucun fichier du projet.

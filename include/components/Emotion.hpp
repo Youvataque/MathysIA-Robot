@@ -4,6 +4,8 @@
 
 enum class Emotion {Neutral, Happy, Angry, Ashamed};
 
+////////////////////////////////////////////////////////////////////////////////
+// Associe le nom texte, l'identifiant enum et le bitmap OLED d'une émotion.
 struct EmotionItem {
     const char* name;
     Emotion value;

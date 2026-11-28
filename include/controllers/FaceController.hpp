@@ -6,13 +6,21 @@
 #include "components/Face.hpp"
 #include "controllers/BaseController.hpp"
 
+////////////////////////////////////////////////////////////////////////////////
+// Contrôleur HTTP dédié au visage de Linn (liste et changement d'émotions).
 class FaceController: public BaseController {
 public:
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Enregistre les routes protégées GET /emotionsList et POST /setEmotion.
     static void registerRoutes(WebServer& srv, Face& face) {
         protectedRoute(srv, "/emotionsList", HTTP_GET, [&srv]() { handleEmotionList(srv); });
         protectedRoute(srv, "/setEmotion", HTTP_POST, [&srv, &face]() { handleSetEmotion(srv, face); });
     }
 private:
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Renvoie en JSON la liste des noms d'émotions disponibles dans EMOTIONS.
     static void handleEmotionList(WebServer& srv) {
         JsonDocument doc;
         JsonArray list = doc["emotions"].to<JsonArray>();
@@ -26,6 +34,9 @@ private:
         srv.send(200, "application/json", output);
     }
 
+    ////////////////////////////////////////////////////////////////////////////
+    // Parse le body JSON {"emotion": "..."} et applique l'émotion demandée.
+    // Renvoie 400 si le payload est invalide ou si l'émotion n'existe pas.
     static void handleSetEmotion(WebServer& srv, Face& face) {
         if (!srv.hasArg("plain")) {
             sendJsonMessage(srv, 400, "No arguments !");

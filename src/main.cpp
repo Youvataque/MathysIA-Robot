@@ -16,6 +16,9 @@ I2SClass i2s;
 WebServer server = WebServer(80);
 Face face = Face(display);
 
+////////////////////////////////////////////////////////////////////////////////
+// Point d'entrée exécuté une fois au démarrage de l'ESP32-S3.
+// Initialise les entrées/sorties, le visage par défaut, le Wi-Fi et l'API.
 void setup() {
     Setup::setInput(face);
     face.setEmotion(Emotion::Neutral);
@@ -23,6 +26,9 @@ void setup() {
     Setup::setWebServ(server, face);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Boucle principale exécutée en continu : traite les requêtes HTTP
+// entrantes et surveille l'état du switch physique.
 void loop() {
     server.handleClient();
     if (digitalRead(SWITCH) == LOW)
