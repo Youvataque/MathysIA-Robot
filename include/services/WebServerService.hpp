@@ -2,7 +2,6 @@
 #include <WebServer.h>
 #include <iterator>
 #include "assets/Emotion.hpp"
-#include "controllers/BaseController.hpp"
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
 #include "services/FaceService.hpp"
@@ -22,7 +21,7 @@ public:
 
         srv.onNotFound([&srv, &face]() {
             face.setEmotion(Emotion::Angry);
-            BaseController::sendJsonMessage(srv, 404, "Nothing here");
+            srv.send(404, "application/json", R"({"message":"Nothing here"})");
         });
 
         srv.collectHeaders(headerKeys, std::size(headerKeys));

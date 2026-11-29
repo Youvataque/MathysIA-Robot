@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <WebServer.h>
+#include "ArduinoJson/Document/JsonDocument.hpp"
 #include "assets/Emotion.hpp"
 #include "controllers/BaseController.hpp"
 #include "services/FaceService.hpp"
@@ -37,20 +38,9 @@ private:
     // Parse le body JSON {"emotion": "..."} et applique l'émotion demandée.
     // Renvoie 400 si le payload est invalide ou si l'émotion n'existe pas.
     static void handleSetEmotion(WebServer& srv, FaceService& face) {
-        if (!srv.hasArg("plain")) {
-            sendJsonMessage(srv, 400, "No arguments !");
-            return;
-        }
-
         JsonDocument doc;
-        if (deserializeJson(doc, srv.arg("plain"))) {
-            sendJsonMessage(srv, 400, "Invalid argument !");
-            return;
-        }
-
-        if (!doc["emotion"].is<String>()) {
-            sendJsonMessage(srv, 400, "Invalid argument type !");
-            return;
+        if (!parseJsonBody(srv, doc) || !checkRequiredField<String>(srv, doc, "emotion")) {
+            return ;
         }
 
         String emotion = doc["emotion"].as<String>();
