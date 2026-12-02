@@ -13,17 +13,17 @@ public:
     static void begin() {
         WiFi.mode(WIFI_STA);
         WiFi.begin(ssid, password);
-        Serial.printf("Wifi en cours de connexion ");
+        Serial.printf("Connecting to Wi-Fi ");
         while (WiFi.status() != WL_CONNECTED) {
             Serial.print(".");
             delay(500);
         }
         Serial.printf(
-            "\nWifi connecté sur : %s. Mon ip est : %s\n",
+            "\nConnected to Wi-Fi: %s (IP: %s)\n",
             ssid,
             WiFi.localIP().toString().c_str()
         );
         MDNS.begin("linn");
-        Serial.println("Linn est exposé sur : linn.local");
+        Serial.println("Linn is reachable at http://linn.local");
     }
 };

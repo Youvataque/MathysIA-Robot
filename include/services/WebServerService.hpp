@@ -28,7 +28,7 @@ public:
         speakerController.registerRoutes();
 
         srv.onNotFound([&srv]() {
-            srv.send(404, "application/json", R"({"message":"Nothing here"})");
+            srv.send(404, "application/json", R"({"message":"Route not found."})");
         });
 
         srv.collectHeaders(headerKeys, std::size(headerKeys));

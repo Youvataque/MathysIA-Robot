@@ -21,6 +21,6 @@ private:
     ////////////////////////////////////////////////////////////////////////////
     // Répond 200 JSON pour confirmer que le serveur HTTP est opérationnel.
     void handleHealth() {
-        sendJsonMessage(200, "Everything is up !");
+        sendJsonMessage(200, "Everything is up.");
     }
 };

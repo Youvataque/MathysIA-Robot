@@ -1,5 +1,8 @@
 #pragma  once
 
+#include "ArduinoJson/Document/JsonDocument.hpp"
+#include <ArduinoJson.h>
+#include "WString.h"
 #include "WebServer.h"
 #include "controllers/BaseController.hpp"
 #include "http_parser.h"
@@ -15,13 +18,14 @@ public :
     SpeakerController(WebServer& srv, SpeakerService& speaker): BaseController(srv), _speaker(speaker) {}
 
     ////////////////////////////////////////////////////////////////////////////
-    // Enregistre la route protégée POST /playSound sur le serveur web.
+    // Enregistre les routes protégées POST /playSound et POST /updateVolume.
     void registerRoutes() {
         protectedRoute(
             "/playSound",
             HTTP_POST, [this]() { handlePlaySound(); },
             [this]() { streamHandlePlaySound(); }
         );
+        protectedRoute("/updateVolume", HTTP_POST, [this]() {handleUpdateVolume();});
     }
 
 private:
@@ -33,7 +37,7 @@ private:
     ////////////////////////////////////////////////////////////////////////////
     // Renvoie la réponse HTTP JSON finale selon le statut _code du flux audio.
     void handlePlaySound() {
-        sendJsonMessage(_code, _code != 200 ? "Error during the audio playing !" : "Audio play without trouble !");
+        sendJsonMessage(_code, _code != 200 ? "Error while playing audio." : "Audio played successfully.");
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -76,5 +80,21 @@ private:
         }
 
         return size;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Traite la requête POST /updateVolume pour modifier le volume du HP.
+    void handleUpdateVolume() {
+        JsonDocument doc;
+        if (!parseJsonBody(doc) || !checkRequiredField<float>(doc, "volume")) {
+            return ;
+        }
+
+        float volumeValue = doc["volume"].as<float>();
+        if (_speaker.setVolumeTo(volumeValue)) {
+            sendJsonMessage(200, "Volume updated.");
+        } else {
+            sendJsonMessage(400, "Volume must be between 0.0 and 1.0, received: " + static_cast<String>(volumeValue));
+        }
     }
 };

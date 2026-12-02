@@ -3,13 +3,13 @@ info:
   title: Linn AI Robot HTTP API
   version: 1.0.0
   description: >
-    API HTTP embarquée sur l'ESP32-S3 du robot Linn (diagnostic, expressions
-    faciales OLED et lecture audio en streaming sur le haut-parleur I2S).
-    Toute route inconnue renvoie une erreur 404 JSON `{"message": "Nothing here"}`.
+    Embedded HTTP API on Linn's ESP32-S3 (health check, OLED facial
+    expressions, streaming I2S audio playback, and speaker volume control).
+    Any unknown route returns 404 JSON `{"message": "Route not found."}`.
 
 servers:
   - url: http://linn.local
-    description: Robot Linn sur le réseau local (mDNS)
+    description: Linn robot on the local network (mDNS)
 
 components:
   securitySchemes:
@@ -17,7 +17,7 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
-      description: Clé API autorisée configurée dans Secrets.hpp
+      description: Authorized API key configured in Secrets.hpp
 
   schemas:
     MessageResponse:
@@ -27,7 +27,7 @@ components:
       properties:
         message:
           type: string
-          example: Everything is up !
+          example: Everything is up.
 
     EmotionsListResponse:
       type: object
@@ -63,18 +63,30 @@ components:
             - ashamed
           example: happy
 
+    UpdateVolumeRequest:
+      type: object
+      required:
+        - volume
+      properties:
+        volume:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.5
+
   responses:
     Unauthorized:
-      description: Clé API absente ou invalide
+      description: Missing or invalid API key
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/MessageResponse'
           example:
-            message: Operation not permitted !
+            message: Operation not permitted.
 
     BadRequest:
-      description: Requête invalide ou erreur lors du traitement
+      description: Invalid request or processing error
       content:
         application/json:
           schema:
@@ -83,23 +95,23 @@ components:
 paths:
   /health:
     get:
-      summary: Vérifier l'état de santé du serveur HTTP
+      summary: Check HTTP server health
       operationId: getHealth
       tags:
         - Health
       responses:
         '200':
-          description: Serveur opérationnel
+          description: Server is running
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
               example:
-                message: Everything is up !
+                message: Everything is up.
 
   /emotionsList:
     get:
-      summary: Lister les émotions disponibles pour le visage OLED
+      summary: List available OLED facial emotions
       operationId: getEmotionsList
       tags:
         - Face
@@ -107,7 +119,7 @@ paths:
         - ApiKeyAuth: []
       responses:
         '200':
-          description: Liste des noms d'émotions supportées
+          description: Supported emotion names
           content:
             application/json:
               schema:
@@ -117,7 +129,7 @@ paths:
 
   /setEmotion:
     post:
-      summary: Changer l'émotion affichée sur l'écran OLED de Linn
+      summary: Set the emotion displayed on Linn's OLED screen
       operationId: setEmotion
       tags:
         - Face
@@ -131,15 +143,15 @@ paths:
               $ref: '#/components/schemas/SetEmotionRequest'
       responses:
         '200':
-          description: Émotion appliquée
+          description: Emotion applied
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
               example:
-                message: Emotion is set.
+                message: Emotion updated.
         '400':
-          description: JSON manquant/invalide ou émotion inconnue
+          description: Missing/invalid JSON payload or unknown emotion
           content:
             application/json:
               schema:
@@ -147,22 +159,22 @@ paths:
               examples:
                 missingBody:
                   value:
-                    message: Required argument not provided !
+                    message: Missing request body.
                 invalidJson:
                   value:
-                    message: Bad argument provided !
+                    message: Invalid JSON body.
                 invalidType:
                   value:
-                    message: Bad argument type !
+                    message: Invalid field type.
                 unknownEmotion:
                   value:
-                    message: 'No emotion found for : unknown'
+                    message: 'Unknown emotion: unknown'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /playSound:
     post:
-      summary: Diffuser un fichier audio WAV en streaming sur le haut-parleur
+      summary: Stream a WAV audio file to Linn's speaker
       operationId: playSound
       tags:
         - Speaker
@@ -171,8 +183,8 @@ paths:
       requestBody:
         required: true
         description: >
-          Fichier binaire WAV non compressé (PCM 16-bit signé little-endian,
-          mono, 16 000 Hz, en-tête standard de 44 octets).
+          Uncompressed binary WAV file (16-bit signed little-endian PCM,
+          mono, 16,000 Hz, standard 44-byte header).
         content:
           audio/wav:
             schema:
@@ -180,20 +192,65 @@ paths:
               format: binary
       responses:
         '200':
-          description: Audio lu sans erreur
+          description: Audio played without error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
               example:
-                message: Audio play without trouble !
+                message: Audio played successfully.
         '400':
-          description: Flux audio interrompu ou erreur pendant la lecture
+          description: Audio stream aborted or playback error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
               example:
-                message: Error during the audio playing !
+                message: Error while playing audio.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /updateVolume:
+    post:
+      summary: Set Linn's speaker output volume
+      operationId: updateVolume
+      tags:
+        - Speaker
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVolumeRequest'
+      responses:
+        '200':
+          description: Volume updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Volume updated.
+        '400':
+          description: Missing/invalid JSON payload or volume out of range (0.0 to 1.0)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              examples:
+                missingBody:
+                  value:
+                    message: Missing request body.
+                invalidJson:
+                  value:
+                    message: Invalid JSON body.
+                invalidType:
+                  value:
+                    message: Invalid field type.
+                outOfRange:
+                  value:
+                    message: 'Volume must be between 0.0 and 1.0, received: 1.50'
         '401':
           $ref: '#/components/responses/Unauthorized'

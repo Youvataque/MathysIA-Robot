@@ -37,7 +37,7 @@ protected:
     void protectedRoute(const char* path, HTTPMethod method, WebServer::THandlerFunction handler) {
         _srv.on(path, method, [this, handler]() {
             if (!isKeyValid(_srv.header("X-API-Key"))) {
-                sendJsonMessage(401, "Operation not permitted !");
+                sendJsonMessage(401, "Operation not permitted.");
                 return;
             }
             handler();
@@ -50,7 +50,7 @@ protected:
     void protectedRoute(const char* path, HTTPMethod method, WebServer::THandlerFunction handler, WebServer::THandlerFunction streamHandler) {
         _srv.on(path, method, [this, handler]() {
             if (!isKeyValid(_srv.header("X-API-Key"))) {
-                sendJsonMessage(401, "Operation not permitted !");
+                sendJsonMessage(401, "Operation not permitted.");
                 return ;
             }
 
@@ -85,12 +85,12 @@ protected:
     // Envoie une erreur 400 et retourne false si absent ou invalide.
     bool parseJsonBody(JsonDocument& doc) {
         if (!_srv.hasArg("plain")) {
-            sendJsonMessage(400, "Required argument not provided !");
+            sendJsonMessage(400, "Missing request body.");
             return false;
         }
 
         if (deserializeJson(doc, _srv.arg("plain"))) {
-            sendJsonMessage(400, "Bad argument provided !");
+            sendJsonMessage(400, "Invalid JSON body.");
             return false;
         }
 
@@ -103,7 +103,7 @@ protected:
     template <typename T>
     bool checkRequiredField(JsonDocument& doc, const String key) {
         if (!doc[key].is<T>()) {
-            sendJsonMessage(400, "Bad argument type !");
+            sendJsonMessage(400, "Invalid field type.");
             return false;
         }
 

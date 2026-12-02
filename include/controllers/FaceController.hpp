@@ -51,9 +51,9 @@ private:
 
         String emotion = doc["emotion"].as<String>();
         if (_face.setEmotion(emotion)) {
-            sendJsonMessage(200, "Emotion is set.");
+            sendJsonMessage(200, "Emotion updated.");
         } else {
-            sendJsonMessage(400, "No emotion found for : " + emotion);
+            sendJsonMessage(400, "Unknown emotion: " + emotion);
         }
     }
 };
