@@ -8,7 +8,7 @@ namespace Pins {
     constexpr uint8_t OLED_SCL  = 1;
     constexpr uint8_t OLED_ADDR = 0x3C;
 
-    constexpr uint8_t HP_LRC  = 7;
-    constexpr uint8_t HP_BCLK = 15;
-    constexpr uint8_t HP_DIN  = 16;
+    constexpr uint8_t HP_LRC  = 6;
+    constexpr uint8_t HP_BCLK = 17;
+    constexpr uint8_t HP_DIN  = 8;
 }

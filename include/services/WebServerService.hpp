@@ -4,7 +4,9 @@
 #include "assets/Emotion.hpp"
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
+#include "controllers/SpeakerController.hpp"
 #include "services/FaceService.hpp"
+#include "services/SpeakerService.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Service HTTP enregistrant les contrôleurs, le 404 et démarrant le serveur.
@@ -13,14 +15,19 @@ public:
     ////////////////////////////////////////////////////////////////////////////
     // Enregistre les routes, le handler 404 et les headers collectés,
     // puis démarre le serveur HTTP.
-    static void begin(WebServer& srv, FaceService& face) {
+    static void begin(
+        WebServer& srv,
+        HealthController& healthController,
+        FaceController& faceController,
+        SpeakerController& speakerController
+    ) {
         const char* headerKeys[] = {"X-API-Key", "Authorization"};
 
-        HealthController::registerRoutes(srv);
-        FaceController::registerRoutes(srv, face);
+        healthController.registerRoutes();
+        faceController.registerRoutes();
+        speakerController.registerRoutes();
 
-        srv.onNotFound([&srv, &face]() {
-            face.setEmotion(Emotion::Angry);
+        srv.onNotFound([&srv]() {
             srv.send(404, "application/json", R"({"message":"Nothing here"})");
         });
 

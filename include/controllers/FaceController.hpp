@@ -12,16 +12,22 @@
 class FaceController: public BaseController {
 public:
     ////////////////////////////////////////////////////////////////////////////
+    // Initialise FaceController avec le serveur HTTP et le service du visage.
+    FaceController(WebServer& srv, FaceService& face): BaseController(srv), _face(face) {};
+
+    ////////////////////////////////////////////////////////////////////////////
     // Enregistre les routes protégées GET /emotionsList et POST /setEmotion.
-    static void registerRoutes(WebServer& srv, FaceService& face) {
-        protectedRoute(srv, "/emotionsList", HTTP_GET, [&srv]() { handleEmotionList(srv); });
-        protectedRoute(srv, "/setEmotion", HTTP_POST, [&srv, &face]() { handleSetEmotion(srv, face); });
+    void registerRoutes() {
+        protectedRoute("/emotionsList", HTTP_GET, [this]() { handleEmotionList(); });
+        protectedRoute("/setEmotion", HTTP_POST, [this]() { handleSetEmotion(); });
     }
 
 private:
+    FaceService& _face;
+
     ////////////////////////////////////////////////////////////////////////////
     // Renvoie en JSON la liste des noms d'émotions disponibles dans EMOTIONS.
-    static void handleEmotionList(WebServer& srv) {
+    void handleEmotionList() {
         JsonDocument doc;
         JsonArray list = doc["emotions"].to<JsonArray>();
 
@@ -31,23 +37,23 @@ private:
 
         String output;
         serializeJson(doc, output);
-        srv.send(200, "application/json", output);
+        _srv.send(200, "application/json", output);
     }
 
     ////////////////////////////////////////////////////////////////////////////
     // Parse le body JSON {"emotion": "..."} et applique l'émotion demandée.
     // Renvoie 400 si le payload est invalide ou si l'émotion n'existe pas.
-    static void handleSetEmotion(WebServer& srv, FaceService& face) {
+    void handleSetEmotion() {
         JsonDocument doc;
-        if (!parseJsonBody(srv, doc) || !checkRequiredField<String>(srv, doc, "emotion")) {
+        if (!parseJsonBody(doc) || !checkRequiredField<String>(doc, "emotion")) {
             return ;
         }
 
         String emotion = doc["emotion"].as<String>();
-        if (face.setEmotion(emotion)) {
-            sendJsonMessage(srv, 200, "Emotion is set.");
+        if (_face.setEmotion(emotion)) {
+            sendJsonMessage(200, "Emotion is set.");
         } else {
-            sendJsonMessage(srv, 400, "No emotion found for : " + emotion);
+            sendJsonMessage(400, "No emotion found for : " + emotion);
         }
     }
 };

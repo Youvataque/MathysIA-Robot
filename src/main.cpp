@@ -6,14 +6,27 @@
 #include <Wire.h>
 #include "assets/Emotion.hpp"
 #include "config/Pins.hpp"
+#include "controllers/FaceController.hpp"
+#include "controllers/HealthController.hpp"
+#include "controllers/SpeakerController.hpp"
 #include "services/FaceService.hpp"
 #include "services/NetworkService.hpp"
+#include "services/SpeakerService.hpp"
 #include "services/WebServerService.hpp"
 
+//hardware
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 I2SClass i2s;
+
+// services
 WebServer server(80);
 FaceService face(display);
+SpeakerService speaker(i2s);
+
+//controllers
+HealthController healthController(server);
+FaceController faceController(server, face);
+SpeakerController speakerController(server, speaker);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Point d'entrée exécuté une fois au démarrage de l'ESP32-S3.
@@ -23,8 +36,9 @@ void setup() {
     pinMode(Pins::SWITCH, INPUT_PULLUP);
     face.begin();
     face.setEmotion(Emotion::Neutral);
+    speaker.begin();
     NetworkService::begin();
-    WebServerService::begin(server, face);
+    WebServerService::begin(server, healthController, faceController, speakerController);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
