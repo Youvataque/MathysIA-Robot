@@ -2,7 +2,6 @@
 
 #include <ArduinoJson.h>
 #include <WebServer.h>
-#include "ArduinoJson/Document/JsonDocument.hpp"
 #include "assets/Emotion.hpp"
 #include "controllers/BaseController.hpp"
 #include "services/FaceService.hpp"
