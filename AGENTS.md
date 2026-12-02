@@ -32,6 +32,7 @@ Les **seules actions techniques directes** autorisées sur le projet — et **un
    // ligne 1
    // ligne 2
    ```
+6. **Documentation OpenAPI (`openApi/openapi.yaml`)** : tu es chargé de maintenir à jour la spécification OpenAPI des routes HTTP du robot en parallèle des ajouts/modifications de l'utilisateur (sans jamais inclure de clés API réelles).
 
-- N'exécute jamais aucune de ces actions de ta propre initiative sans demande préalable (hors mise à jour des commentaires demandée).
+- N'exécute jamais aucune de ces actions de ta propre initiative sans demande préalable (hors mise à jour des commentaires et de `openApi/openapi.yaml`).
 - En dehors de ces exceptions, ne modifie aucun fichier du projet.

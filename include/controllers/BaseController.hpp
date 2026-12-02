@@ -7,6 +7,7 @@
 #include <iterator>
 #include "ArduinoJson/Document/JsonDocument.hpp"
 #include "ArduinoJson/Json/JsonDeserializer.hpp"
+#include "HTTP_Method.h"
 #include "config/Secrets.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -40,6 +41,26 @@ protected:
                 return;
             }
             handler();
+        });
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Enregistre une route streamée protégée (handler final + callback de flux).
+    // Ignore les paquets si la clé X-API-Key est invalide et renvoie 401 à la fin.
+    void protectedRoute(const char* path, HTTPMethod method, WebServer::THandlerFunction handler, WebServer::THandlerFunction streamHandler) {
+        _srv.on(path, method, [this, handler]() {
+            if (!isKeyValid(_srv.header("X-API-Key"))) {
+                sendJsonMessage(401, "Operation not permitted !");
+                return ;
+            }
+
+            handler();
+        }, [this, streamHandler]() {
+            if (!isKeyValid(_srv.header("X-API-Key"))) {
+                return ;
+            }
+
+            streamHandler();
         });
     }
 

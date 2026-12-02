@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: Linn AI Robot HTTP API
+  version: 1.0.0
+  description: >
+    API HTTP embarquée sur l'ESP32-S3 du robot Linn (diagnostic, expressions
+    faciales OLED et lecture audio en streaming sur le haut-parleur I2S).
+    Toute route inconnue renvoie une erreur 404 JSON `{"message": "Nothing here"}`.
+
+servers:
+  - url: http://linn.local
+    description: Robot Linn sur le réseau local (mDNS)
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Clé API autorisée configurée dans Secrets.hpp
+
+  schemas:
+    MessageResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Everything is up !
+
+    EmotionsListResponse:
+      type: object
+      required:
+        - emotions
+      properties:
+        emotions:
+          type: array
+          items:
+            type: string
+            enum:
+              - neutral
+              - happy
+              - angry
+              - ashamed
+          example:
+            - neutral
+            - happy
+            - angry
+            - ashamed
+
+    SetEmotionRequest:
+      type: object
+      required:
+        - emotion
+      properties:
+        emotion:
+          type: string
+          enum:
+            - neutral
+            - happy
+            - angry
+            - ashamed
+          example: happy
+
+  responses:
+    Unauthorized:
+      description: Clé API absente ou invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Operation not permitted !
+
+    BadRequest:
+      description: Requête invalide ou erreur lors du traitement
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+
+paths:
+  /health:
+    get:
+      summary: Vérifier l'état de santé du serveur HTTP
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Serveur opérationnel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Everything is up !
+
+  /emotionsList:
+    get:
+      summary: Lister les émotions disponibles pour le visage OLED
+      operationId: getEmotionsList
+      tags:
+        - Face
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: Liste des noms d'émotions supportées
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmotionsListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /setEmotion:
+    post:
+      summary: Changer l'émotion affichée sur l'écran OLED de Linn
+      operationId: setEmotion
+      tags:
+        - Face
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetEmotionRequest'
+      responses:
+        '200':
+          description: Émotion appliquée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Emotion is set.
+        '400':
+          description: JSON manquant/invalide ou émotion inconnue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              examples:
+                missingBody:
+                  value:
+                    message: Required argument not provided !
+                invalidJson:
+                  value:
+                    message: Bad argument provided !
+                invalidType:
+                  value:
+                    message: Bad argument type !
+                unknownEmotion:
+                  value:
+                    message: 'No emotion found for : unknown'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /playSound:
+    post:
+      summary: Diffuser un fichier audio WAV en streaming sur le haut-parleur
+      operationId: playSound
+      tags:
+        - Speaker
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        description: >
+          Fichier binaire WAV non compressé (PCM 16-bit signé little-endian,
+          mono, 16 000 Hz, en-tête standard de 44 octets).
+        content:
+          audio/wav:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Audio lu sans erreur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Audio play without trouble !
+        '400':
+          description: Flux audio interrompu ou erreur pendant la lecture
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Error during the audio playing !
+        '401':
+          $ref: '#/components/responses/Unauthorized'
