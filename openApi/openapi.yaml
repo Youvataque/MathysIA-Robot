@@ -183,8 +183,8 @@ paths:
       requestBody:
         required: true
         description: >
-          Uncompressed binary WAV file (16-bit signed little-endian PCM,
-          mono, 16,000 Hz, standard 44-byte header).
+          Binary WAV file decoded on the fly (16-bit PCM, mono, 16,000 Hz;
+          arbitrary RIFF metadata chunks are skipped automatically).
         content:
           audio/wav:
             schema:
@@ -200,7 +200,7 @@ paths:
               example:
                 message: Audio played successfully.
         '400':
-          description: Audio stream aborted or playback error
+          description: Invalid or unsupported WAV format, aborted stream, or playback error
           content:
             application/json:
               schema:

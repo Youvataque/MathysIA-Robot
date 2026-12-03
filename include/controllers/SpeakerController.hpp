@@ -6,7 +6,9 @@
 #include "controllers/BaseController.hpp"
 #include "http_parser.h"
 #include "services/SpeakerService.hpp"
+#include <cstddef>
 #include <cstdint>
+#include "micro_wav/wav_decoder.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Contrôleur HTTP dédié à la lecture audio sur le haut-parleur de Linn.
@@ -14,7 +16,10 @@ class SpeakerController : public BaseController {
 public :
     ////////////////////////////////////////////////////////////////////////////
     // Initialise SpeakerController avec le serveur HTTP et le service audio.
-    SpeakerController(WebServer& srv, SpeakerService& speaker): BaseController(srv), _speaker(speaker) {}
+    SpeakerController(WebServer& srv, SpeakerService& speaker):
+        BaseController(srv),
+        _speaker(speaker),
+        _decoder() {}
 
     ////////////////////////////////////////////////////////////////////////////
     // Enregistre les routes protégées POST /playSound et POST /updateVolume.
@@ -29,9 +34,9 @@ public :
 
 private:
     SpeakerService& _speaker;
+    micro_wav::WAVDecoder _decoder;
+
     uint16_t _code = 200;
-    bool _needToJump = false;
-    int16_t _buffer[719];
 
     ////////////////////////////////////////////////////////////////////////////
     // Renvoie la réponse HTTP JSON finale selon le statut _code du flux audio.
@@ -41,21 +46,19 @@ private:
 
     ////////////////////////////////////////////////////////////////////////////
     // Traite chaque étape du flux HTTP brut (RAW_START, WRITE, ABORTED, END)
-    // et pousse les échantillons convertis vers SpeakerService.
+    // et délègue le décodage WAV des paquets à decodeAndPlaySound().
     void streamHandlePlaySound() {
         HTTPRaw& raw = _srv.raw();
 
         switch (raw.status) {
             case HTTPRawStatus::RAW_START:
                 _code = 200;
-                _needToJump = true;
+                _decoder.reset();
                 return ;
             case HTTPRawStatus::RAW_WRITE:
-            {
-                size_t size = convertOctetToSound(raw.buf, raw.currentSize);
-                _speaker.playSound(_buffer, size / 2);
+                if (_code == 400) return ;
+                decodeAndPlaySound(raw);
                 return ;
-            }
             case HTTPRawStatus::RAW_ABORTED:
                 _code = 400;
                 return ;
@@ -65,20 +68,47 @@ private:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Saute l'en-tête WAV de 44 octets au premier paquet puis recolle les
-    // octets little-endian en échantillons int16_t dans _buffer.
-    size_t convertOctetToSound(uint8_t *octets, size_t size) {
-        if (_needToJump) {
-            _needToJump = false;
-            octets = &octets[44];
-            size -= 44;
-        }
+    // Décode un paquet WAV en streaming, valide le format 16 kHz mono 16-bit
+    // et envoie les échantillons PCM décodés vers SpeakerService.
+    void decodeAndPlaySound(HTTPRaw& raw) {
+        int16_t buffer[256];
+        size_t bufferSize;
+        size_t consumedBytes;
+        size_t totalconsumedBytes = 0;
 
-        for (size_t x = 0; x < size / 2; x++) {
-            _buffer[x] = static_cast<int16_t>(octets[2 * x + 1] << 8 | octets[2 * x]);
-        }
+        while (totalconsumedBytes < raw.currentSize) {
+            micro_wav::WAVDecoderResult result = _decoder.decode(
+                &raw.buf[totalconsumedBytes],
+                raw.currentSize - totalconsumedBytes,
+                reinterpret_cast<uint8_t*>(buffer),
+                sizeof(buffer),
+                consumedBytes,
+                bufferSize
+            );
+            totalconsumedBytes += consumedBytes;
 
-        return size;
+            if (result == micro_wav::WAV_DECODER_HEADER_READY) {
+                if (_decoder.get_sample_rate() != 16000 ||
+                    _decoder.get_channels() != 1 ||
+                    _decoder.get_bits_per_sample() != 16
+                ) {
+                    _code = 400;
+                    return ;
+                }
+            }
+
+            if (result < 0) {
+                _code = 400;
+                return ;
+            }
+
+            if (result == micro_wav::WAV_DECODER_END_OF_STREAM || consumedBytes == 0)
+                return ;
+
+            if (result == micro_wav::WAV_DECODER_SUCCESS) {
+                _speaker.playSound(buffer, bufferSize);
+            }
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////

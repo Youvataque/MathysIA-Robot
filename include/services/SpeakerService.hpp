@@ -11,7 +11,7 @@
 // Convertit les échantillons PCM 16-bit mono vers le format I2S 32-bit.
 class SpeakerService {
 private:
-    float _volume = 1.0f;
+    float _volume = 0.5f;
     I2SClass& _i2s;
 
     ////////////////////////////////////////////////////////////////////////////
