@@ -13,15 +13,18 @@
 #include "services/NetworkService.hpp"
 #include "services/SpeakerService.hpp"
 #include "services/WebServerService.hpp"
+#include "services/MicService.hpp"
 
 //hardware
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
-I2SClass i2s;
+I2SClass i2sSpeaker;
+I2SClass i2sMic;
 
 // services
 WebServer server(80);
 FaceService face(display);
-SpeakerService speaker(i2s);
+SpeakerService speaker(i2sSpeaker);
+MicService mic(i2sMic);
 
 //controllers
 HealthController healthController(server);
@@ -37,6 +40,7 @@ void setup() {
     face.begin();
     face.setEmotion(Emotion::Neutral);
     speaker.begin();
+    mic.begin();
     NetworkService::begin();
     WebServerService::begin(server, healthController, faceController, speakerController);
 }
