@@ -1,22 +1,22 @@
-#pragma  once
+#pragma once
 
 #include <ArduinoJson.h>
 #include "WString.h"
 #include "WebServer.h"
 #include "controllers/BaseController.hpp"
 #include "http_parser.h"
-#include "services/primitive/SpeakerService.hpp"
 #include <cstddef>
 #include <cstdint>
 #include "micro_wav/wav_decoder.h"
+#include "workers/SpeakerWorker.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Contrôleur HTTP dédié à la lecture audio sur le haut-parleur de Linn.
 class SpeakerController : public BaseController {
 public :
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise SpeakerController avec le serveur HTTP et le service audio.
-    SpeakerController(WebServer& srv, SpeakerService& speaker):
+    // Initialise SpeakerController avec le serveur HTTP et SpeakerWorker.
+    SpeakerController(WebServer& srv, SpeakerWorker& speaker):
         BaseController(srv),
         _speaker(speaker),
         _decoder() {}
@@ -33,7 +33,7 @@ public :
     }
 
 private:
-    SpeakerService& _speaker;
+    SpeakerWorker& _speaker;
     micro_wav::WAVDecoder _decoder;
 
     uint16_t _code = 200;
@@ -69,7 +69,7 @@ private:
 
     ////////////////////////////////////////////////////////////////////////////
     // Décode un paquet WAV en streaming, valide le format 16 kHz mono 16-bit
-    // et envoie les échantillons PCM décodés vers SpeakerService.
+    // et envoie les échantillons PCM décodés vers SpeakerWorker.
     void decodeAndPlaySound(HTTPRaw& raw) {
         int16_t buffer[256];
         size_t bufferSize;

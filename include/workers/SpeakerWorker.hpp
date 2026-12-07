@@ -1,22 +1,13 @@
 #pragma once
 
-
 #include "services/primitive/SpeakerService.hpp"
+#include "types/AudioChunk.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/queue.h>
-
-////////////////////////////////////////////////////////////////////////////////
-// Bloc audio PCM 16-bit de taille fixe transmis via la Queue FreeRTOS.
-struct AudioChunk {
-    int16_t samples[256];
-    size_t size;
-};
-
-constexpr size_t CHUNK_SIZE = 256;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Worker FreeRTOS gérant la lecture audio asynchrone sur le Core 1 via une

@@ -14,6 +14,8 @@
 #include "services/primitive/SpeakerService.hpp"
 #include "services/primitive/WebServerService.hpp"
 #include "services/primitive/MicService.hpp"
+#include "workers/MicWorker.hpp"
+#include "workers/SpeakerWorker.hpp"
 #include "workers/WebServerWorker.hpp"
 
 //hardware
@@ -27,13 +29,17 @@ FaceService face(display);
 SpeakerService speaker(i2sSpeaker);
 MicService mic(i2sMic);
 
+// workers
+WebServerWorker webServerWorker(server);
+SpeakerWorker speakerWorker(speaker);
+MicWorker micWorker(mic);
+
 //controllers
 HealthController healthController(server);
 FaceController faceController(server, face);
-SpeakerController speakerController(server, speaker);
+SpeakerController speakerController(server, speakerWorker);
 
-// workers
-WebServerWorker webServerWorker(server);
+
 
 ////////////////////////////////////////////////////////////////////////////////
 // Point d'entrée exécuté une fois au démarrage de l'ESP32-S3 : initialise
@@ -48,14 +54,19 @@ void setup() {
     NetworkService::begin();
     WebServerService::begin(server, healthController, faceController, speakerController);
 
+
     // Lancement des workers
     webServerWorker.start();
+    speakerWorker.start();
+    micWorker.start();
+
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Boucle principale exécutée en continu : surveille l'état du switch physique.
 void loop() {
+    vTaskDelay(pdMS_TO_TICKS(50));
+
     if (digitalRead(Pins::SWITCH) == LOW)
         return;
-    vTaskDelay(pdMS_TO_TICKS(50));
 }
