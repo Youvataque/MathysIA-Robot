@@ -5,8 +5,8 @@
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
 #include "controllers/SpeakerController.hpp"
-#include "services/FaceService.hpp"
-#include "services/SpeakerService.hpp"
+#include "services/primitive/FaceService.hpp"
+#include "services/primitive/SpeakerService.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Service HTTP enregistrant les contrôleurs, le 404 et démarrant le serveur.

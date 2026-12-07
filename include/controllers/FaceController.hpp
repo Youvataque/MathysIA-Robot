@@ -4,7 +4,7 @@
 #include <WebServer.h>
 #include "assets/Emotion.hpp"
 #include "controllers/BaseController.hpp"
-#include "services/FaceService.hpp"
+#include "services/primitive/FaceService.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Contrôleur HTTP dédié au visage de Linn (liste et changement d'émotions).

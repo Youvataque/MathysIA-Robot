@@ -3,6 +3,7 @@
 #include "ESP_I2S.h"
 #include "config/Pins.hpp"
 #include "hal/i2s_types.h"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -11,7 +12,7 @@
 // Convertit les échantillons PCM 16-bit mono vers le format I2S 32-bit.
 class SpeakerService {
 private:
-    float _volume = 0.5f;
+    std::atomic<float> _volume = 0.5f;
     I2SClass& _i2s;
 
     ////////////////////////////////////////////////////////////////////////////

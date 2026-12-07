@@ -5,7 +5,7 @@
 #include "WebServer.h"
 #include "controllers/BaseController.hpp"
 #include "http_parser.h"
-#include "services/SpeakerService.hpp"
+#include "services/primitive/SpeakerService.hpp"
 #include <cstddef>
 #include <cstdint>
 #include "micro_wav/wav_decoder.h"

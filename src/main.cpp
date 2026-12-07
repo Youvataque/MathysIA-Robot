@@ -9,11 +9,12 @@
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
 #include "controllers/SpeakerController.hpp"
-#include "services/FaceService.hpp"
-#include "services/NetworkService.hpp"
-#include "services/SpeakerService.hpp"
-#include "services/WebServerService.hpp"
-#include "services/MicService.hpp"
+#include "services/primitive/FaceService.hpp"
+#include "services/primitive/NetworkService.hpp"
+#include "services/primitive/SpeakerService.hpp"
+#include "services/primitive/WebServerService.hpp"
+#include "services/primitive/MicService.hpp"
+#include "workers/WebServerWorker.hpp"
 
 //hardware
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
@@ -31,9 +32,12 @@ HealthController healthController(server);
 FaceController faceController(server, face);
 SpeakerController speakerController(server, speaker);
 
+// workers
+WebServerWorker webServerWorker(server);
+
 ////////////////////////////////////////////////////////////////////////////////
-// Point d'entrée exécuté une fois au démarrage de l'ESP32-S3.
-// Initialise le matériel, le visage par défaut, le Wi-Fi et le serveur HTTP.
+// Point d'entrée exécuté une fois au démarrage de l'ESP32-S3 : initialise
+// le matériel, le Wi-Fi, le serveur HTTP et démarre les workers FreeRTOS.
 void setup() {
     Serial.begin(115200);
     pinMode(Pins::SWITCH, INPUT_PULLUP);
@@ -43,13 +47,15 @@ void setup() {
     mic.begin();
     NetworkService::begin();
     WebServerService::begin(server, healthController, faceController, speakerController);
+
+    // Lancement des workers
+    webServerWorker.start();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Boucle principale exécutée en continu : traite les requêtes HTTP
-// entrantes et surveille l'état du switch physique.
+// Boucle principale exécutée en continu : surveille l'état du switch physique.
 void loop() {
-    server.handleClient();
     if (digitalRead(Pins::SWITCH) == LOW)
         return;
+    vTaskDelay(pdMS_TO_TICKS(50));
 }
