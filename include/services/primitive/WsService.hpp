@@ -56,6 +56,12 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
+    // Active la session WebSocket pour lancer la connexion au prochain loop().
+    void connect() {
+        _isActive = true;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
     // Indique si la connexion WebSocket est actuellement établie.
     bool isConnected() {
         return _wsClient.isConnected();
@@ -97,10 +103,9 @@ protected:
     WsService(WebSocketsClient& wsClient): _wsClient(wsClient) {}
 
     ////////////////////////////////////////////////////////////////////////////
-    // Ouvre la connexion WebSocket authentifiée vers host:port/path et branche
-    // le gestionnaire d'événements interne. A encapsuler dans l'enfant !
+    // Configure la cible WebSocket authentifiée (host:port/path) et branche
+    // le gestionnaire d'événements interne sans activer la session.
     void begin(const char* host, uint16_t port, const char* path) {
-        _isActive = true;
         _wsClient.begin(
             host,
             port,

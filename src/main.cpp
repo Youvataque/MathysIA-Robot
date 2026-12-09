@@ -26,6 +26,9 @@ Adafruit_SSD1306 display(128, 64, &Wire, -1);
 I2SClass i2sSpeaker;
 I2SClass i2sMic;
 
+// vars
+bool isWsAlreadyActive = false;
+
 // services
 WebServer server(80);
 WebSocketsClient wsClient;
@@ -72,10 +75,16 @@ void setup() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Boucle principale exécutée en continu : surveille l'état du switch physique.
+// Boucle principale en continu : surveille le switch physique et commande
+// le démarrage ou l'arrêt de la session Pipecat sur transition.
 void loop() {
     vTaskDelay(pdMS_TO_TICKS(50));
 
-    if (digitalRead(Pins::SWITCH) == LOW)
-        return;
+    if (digitalRead(Pins::SWITCH) == LOW && !isWsAlreadyActive) {
+        isWsAlreadyActive = true;
+        pipecatWorker.selectCommand(Command::START);
+    } else if (digitalRead(Pins::SWITCH) == HIGH && isWsAlreadyActive) {
+        isWsAlreadyActive = false;
+        pipecatWorker.selectCommand(Command::STOP);
+    }
 }
