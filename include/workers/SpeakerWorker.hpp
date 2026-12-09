@@ -62,7 +62,7 @@ public:
     ////////////////////////////////////////////////////////////////////////////
     // Découpe un tampon PCM 16-bit en blocs de 256 samples et les empile
     // dans la Queue FreeRTOS du haut-parleur.
-    void playSound(int16_t *buffer, size_t size) {
+    void playSound(const int16_t *buffer, size_t size) {
         if (_queue == nullptr) return ;
 
         size_t nbUsedChunk = (size + CHUNK_SIZE - 1) / CHUNK_SIZE;
