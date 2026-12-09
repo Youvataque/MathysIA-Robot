@@ -49,23 +49,6 @@ public:
     virtual ~WsService() = default;
 
     ////////////////////////////////////////////////////////////////////////////
-    // Ouvre la connexion WebSocket authentifiée vers host:port/path et branche
-    // le gestionnaire d'événements interne.
-    void begin(const char* host, uint16_t port, const char* path) {
-        _isActive = true;
-        _wsClient.begin(
-            host,
-            port,
-            String(path) +  websocketKey,
-            ""
-        );
-
-        _wsClient.onEvent([this](WStype_t type, uint8_t *payload, size_t size) {
-            handleEvent(type, payload, size);
-        });
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
     // Fait tourner la pompe réseau WebSocket tant que la session est active.
     void loop() {
         if (!_isActive) return ;
@@ -112,6 +95,23 @@ protected:
     ////////////////////////////////////////////////////////////////////////////
     // Initialise WsService avec une référence vers WebSocketsClient.
     WsService(WebSocketsClient& wsClient): _wsClient(wsClient) {}
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Ouvre la connexion WebSocket authentifiée vers host:port/path et branche
+    // le gestionnaire d'événements interne. A encapsuler dans l'enfant !
+    void begin(const char* host, uint16_t port, const char* path) {
+        _isActive = true;
+        _wsClient.begin(
+            host,
+            port,
+            String(path) +  websocketKey,
+            ""
+        );
+
+        _wsClient.onEvent([this](WStype_t type, uint8_t *payload, size_t size) {
+            handleEvent(type, payload, size);
+        });
+    }
 
     ////////////////////////////////////////////////////////////////////////////
     // Hook appelé à la réception d'une trame texte (à redéfinir dans la fille).

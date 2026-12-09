@@ -4,17 +4,20 @@
 #include <ESP_I2S.h>
 #include <WebServer.h>
 #include <Wire.h>
+#include "WebSocketsClient.h"
 #include "assets/Emotion.hpp"
 #include "config/Pins.hpp"
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
 #include "controllers/SpeakerController.hpp"
+#include "services/bridge/PipecatWsService.hpp"
 #include "services/primitive/FaceService.hpp"
 #include "services/primitive/NetworkService.hpp"
 #include "services/primitive/SpeakerService.hpp"
 #include "services/primitive/WebServerService.hpp"
 #include "services/primitive/MicService.hpp"
 #include "workers/MicWorker.hpp"
+#include "workers/PipecatWorker.hpp"
 #include "workers/SpeakerWorker.hpp"
 #include "workers/WebServerWorker.hpp"
 
@@ -25,14 +28,20 @@ I2SClass i2sMic;
 
 // services
 WebServer server(80);
+WebSocketsClient wsClient;
 FaceService face(display);
 SpeakerService speaker(i2sSpeaker);
 MicService mic(i2sMic);
+
 
 // workers
 WebServerWorker webServerWorker(server);
 SpeakerWorker speakerWorker(speaker);
 MicWorker micWorker(mic);
+// service obligatoirement après un worker
+PipecatWsService pipecatWsService(wsClient, speakerWorker);
+// workers suite
+PipecatWorker pipecatWorker(pipecatWsService, micWorker);
 
 //controllers
 HealthController healthController(server);
@@ -54,12 +63,12 @@ void setup() {
     NetworkService::begin();
     WebServerService::begin(server, healthController, faceController, speakerController);
 
-
     // Lancement des workers
     webServerWorker.start();
     speakerWorker.start();
     micWorker.start();
-
+    pipecatWsService.begin();
+    pipecatWorker.start();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

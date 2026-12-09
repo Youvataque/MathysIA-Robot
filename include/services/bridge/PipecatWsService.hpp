@@ -1,13 +1,10 @@
-# pragma once
+#pragma once
 
-#include "../primitive/WsService.hpp"
-#include "../../workers/SpeakerWorker.hpp"
-#include "../../workers/MicWorker.hpp"
-#include <ArduinoJson.h>
-#include "ArduinoJson/Document/JsonDocument.hpp"
-#include "ArduinoJson/Json/JsonDeserializer.hpp"
-#include "WebSocketsClient.h"
 #include "assets/PipecatActionType.hpp"
+#include "services/primitive/WsService.hpp"
+#include "workers/SpeakerWorker.hpp"
+#include <ArduinoJson.h>
+#include <WebSocketsClient.h>
 #include <cstdint>
 
 
@@ -27,6 +24,16 @@ public:
     PipecatWsService(WebSocketsClient& wsClient, SpeakerWorker& speaker): WsService(wsClient), _speaker(speaker) {}
 
     ////////////////////////////////////////////////////////////////////////////
+    // Ouvre la session WebSocket vers le serveur Pipecat local (port 7863).
+    void begin() {
+        WsService::begin(
+            "192.168.1.207",
+            7863,
+            "/ws-robot/"
+        );
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
     // Coupe définitivement la session à la déconnexion si un hangup était
     // attendu, sinon laisse la reconnexion automatique active.
     void onDisconnected() override {
@@ -43,7 +50,7 @@ public:
 
     ////////////////////////////////////////////////////////////////////////////
     // Parse les messages JSON de contrôle Pipecat et exécute l'action associée
-    // (clear_audio, hangup, etc.).
+    // (clear_audio, hangup, idle_timeout, etc.).
     void onTextReceived(const char *message, size_t size) override {
         JsonDocument doc;
 
@@ -64,6 +71,7 @@ public:
                 _hangingUp = true;
                 break;
             case PipecatActionType::IDLE_TIMEOUT:
+                disconnect();
                 break;
             case PipecatActionType::EMOTION:
                 break;
