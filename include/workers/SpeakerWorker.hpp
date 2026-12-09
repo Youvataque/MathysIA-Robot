@@ -76,6 +76,14 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
+    // Vide immédiatement la Queue audio du haut-parleur (ex. coupure de parole).
+    void clearAudio() {
+        if (_queue == nullptr) return ;
+
+        xQueueReset(_queue);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
     // Met à jour le volume logiciel du haut-parleur via SpeakerService.
     bool setVolumeTo(float newVolume) {
         return _speaker.setVolumeTo(newVolume);
