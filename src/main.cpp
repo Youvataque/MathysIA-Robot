@@ -11,6 +11,7 @@
 #include "controllers/HealthController.hpp"
 #include "controllers/SpeakerController.hpp"
 #include "services/bridge/PipecatWsService.hpp"
+#include "services/primitive/AfeService.hpp"
 #include "services/primitive/FaceService.hpp"
 #include "services/primitive/NetworkService.hpp"
 #include "services/primitive/SpeakerService.hpp"
@@ -35,12 +36,13 @@ WebSocketsClient wsClient;
 FaceService face(display);
 SpeakerService speaker(i2sSpeaker);
 MicService mic(i2sMic);
+AfeService afeService;
 
 
 // workers
 WebServerWorker webServerWorker(server);
 SpeakerWorker speakerWorker(speaker);
-MicWorker micWorker(mic);
+MicWorker micWorker(mic, afeService, speakerWorker);
 // service obligatoirement après un worker
 PipecatWsService pipecatWsService(wsClient, speakerWorker);
 // workers suite
@@ -63,6 +65,8 @@ void setup() {
     face.setEmotion(Emotion::Neutral);
     speaker.begin();
     mic.begin();
+    afeService.begin();
+    afeService.printInfo();
     NetworkService::begin();
     WebServerService::begin(server, healthController, faceController, speakerController);
 

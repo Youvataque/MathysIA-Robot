@@ -54,6 +54,12 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
+    // Retourne la valeur actuelle du volume logiciel (entre 0.0 et 1.0).
+    float getVolume() {
+        return _volume;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
     // Convertit un flux PCM 16-bit par lots de 256 échantillons et l'envoie
     // sur le bus I2S pour lecture sur le haut-parleur.
     void playSound(int16_t *data, size_t size) {
