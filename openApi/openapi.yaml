@@ -1,10 +1,10 @@
 openapi: 3.0.3
 info:
   title: Linn AI Robot HTTP API
-  version: 1.0.0
+  version: 1.1.0
   description: >
-    Embedded HTTP API on Linn's ESP32-S3 (health check, OLED facial
-    expressions, streaming I2S audio playback, and speaker volume control).
+    Embedded HTTP API on Linn's ESP32-S3 (health check, dynamic looping OLED
+    facial animations, streaming I2S audio playback, and speaker volume control).
     Any unknown route returns 404 JSON `{"message": "Route not found."}`.
 
 servers:
@@ -36,18 +36,35 @@ components:
       properties:
         emotions:
           type: array
+          description: Supported animated facial emotion names (case-insensitive on POST /setEmotion)
           items:
             type: string
             enum:
               - neutral
               - happy
+              - content
               - angry
               - ashamed
+              - zen
+              - thinking
+              - confused
+              - listening
+              - speaking
+              - surprised
+              - sleeping
           example:
             - neutral
             - happy
+            - content
             - angry
             - ashamed
+            - zen
+            - thinking
+            - confused
+            - listening
+            - speaking
+            - surprised
+            - sleeping
 
     SetEmotionRequest:
       type: object
@@ -56,12 +73,27 @@ components:
       properties:
         emotion:
           type: string
+          description: >
+            Target looping facial animation (smoothly interpolated on OLED, case-insensitive):
+            neutral (idle/blinking), happy (joyful ^ ^ eyes), content (warm smile),
+            angry (furrowed brows), ashamed (blushing/wavy mouth), zen (calm U U eyes),
+            thinking (looking up with animated dots), confused (asymmetric brows with ?),
+            listening (attentive wide eyes), speaking (animated talking mouth),
+            surprised (wide eyes and open mouth), sleeping (closed eyes with drifting Z).
           enum:
             - neutral
             - happy
+            - content
             - angry
             - ashamed
-          example: happy
+            - zen
+            - thinking
+            - confused
+            - listening
+            - speaking
+            - surprised
+            - sleeping
+          example: thinking
 
     UpdateVolumeRequest:
       type: object
@@ -111,7 +143,7 @@ paths:
 
   /emotionsList:
     get:
-      summary: List available OLED facial emotions
+      summary: List available OLED facial animations
       operationId: getEmotionsList
       tags:
         - Face
@@ -129,7 +161,7 @@ paths:
 
   /setEmotion:
     post:
-      summary: Set the emotion displayed on Linn's OLED screen
+      summary: Set the looping facial animation displayed on Linn's OLED screen
       operationId: setEmotion
       tags:
         - Face
@@ -143,7 +175,7 @@ paths:
               $ref: '#/components/schemas/SetEmotionRequest'
       responses:
         '200':
-          description: Emotion applied
+          description: Emotion animation updated
           content:
             application/json:
               schema:

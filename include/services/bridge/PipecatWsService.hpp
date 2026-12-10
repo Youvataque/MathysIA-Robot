@@ -1,6 +1,8 @@
 #pragma once
 
+#include "assets/Emotion.hpp"
 #include "assets/PipecatActionType.hpp"
+#include "services/primitive/FaceService.hpp"
 #include "services/primitive/WsService.hpp"
 #include "workers/SpeakerWorker.hpp"
 #include <ArduinoJson.h>
@@ -15,13 +17,18 @@ class PipecatWsService: public WsService {
 private:
 
     SpeakerWorker& _speaker;
+    FaceService& _face;
     bool _hangingUp = false;
 
 public:
 
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise PipecatWsService avec le client WebSocket et SpeakerWorker.
-    PipecatWsService(WebSocketsClient& wsClient, SpeakerWorker& speaker): WsService(wsClient), _speaker(speaker) {}
+    // Initialise PipecatWsService avec le client WebSocket, Speaker et Face.
+    PipecatWsService(
+        WebSocketsClient& wsClient,
+        SpeakerWorker& speaker,
+        FaceService& face
+    ): WsService(wsClient), _speaker(speaker), _face(face) {}
 
     ////////////////////////////////////////////////////////////////////////////
     // Ouvre la session WebSocket vers le serveur Pipecat local (port 7863).
@@ -34,9 +41,16 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Coupe définitivement la session à la déconnexion si un hangup était
-    // attendu, sinon laisse la reconnexion automatique active.
+    // Réveille le visage de Linn en mode neutre à l'ouverture de la session.
+    void onConnected() override {
+        _face.setDefaultEmotion(Emotion::Neutral, 0);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Passe le visage en veille par défaut et coupe la session si un hangup
+    // était attendu, sinon laisse la reconnexion automatique active.
     void onDisconnected() override {
+        _face.setDefaultEmotion(Emotion::Sleeping, FaceService::DEFAULT_REVERT_DELAY_MS);
         if (_hangingUp) WsService::disconnect();
         _hangingUp = false;
     }

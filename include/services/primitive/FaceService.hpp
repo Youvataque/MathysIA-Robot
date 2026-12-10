@@ -1,62 +1,151 @@
 #pragma once
+
 #include <Arduino.h>
-#include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
-#include <optional>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
 #include "assets/Emotion.hpp"
-#include "assets/FaceBitmaps.hpp"
+#include "assets/FacePatterns.hpp"
+#include "assets/FaceRenderer.hpp"
 #include "config/Pins.hpp"
+#include "types/FacePose.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Service gérant l'affichage du visage et des émotions de Linn sur l'OLED.
-// Encapsule l'état courant et les appels matériels Adafruit_SSD1306.
+// Service primitif pilotant l'état facial de Linn : initialisation I2C/OLED,
+// retour automatique vers l'émotion par défaut et interpolation par ressorts.
 class FaceService {
+public:
+    static constexpr uint32_t DEFAULT_REVERT_DELAY_MS = 6000;
+
 private:
-    std::optional<Emotion> _state;
+    static constexpr float FACE_SPEED = 9.0f;
+    static constexpr float MOUTH_SPEED = 16.0f;
+
     Adafruit_SSD1306& _display;
+    std::atomic<Emotion> _targetEmotion{Emotion::Sleeping};
+    std::atomic<Emotion> _defaultEmotion{Emotion::Sleeping};
+    std::atomic<uint32_t> _revertDelayMs{DEFAULT_REVERT_DELAY_MS};
+    std::atomic<uint32_t> _lastEmotionChangeMs{0};
+    FacePose _pose{};
+    float _time = 0.0f;
+    float _nextBlink = 2.4f;
+    float _nextGaze = 1.8f;
+    float _idleLookX = 0.0f;
+    float _idleLookY = 0.0f;
+    uint32_t _lastFrameMs = 0;
+    bool _initialized = false;
 
     ////////////////////////////////////////////////////////////////////////////
-    // Dessine le bitmap d'une émotion sur l'OLED si l'état a changé.
-    // Met à jour _state pour éviter les rafraîchissements inutiles.
-    void apply(const EmotionItem& item) {
-        if (_state == item.value) {
-            return;
+    // Interpole exponentiellement une valeur vers sa cible (ressort amorti).
+    static float approach(float from, float to, float speed, float dt) {
+        return from + (to - from) * (1.0f - expf(-speed * dt));
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Met à jour la cible de regard aléatoire discrète utilisée au repos.
+    void updateIdleGaze() {
+        if (_time < _nextGaze) return;
+
+        _nextGaze = _time + 2.2f + (esp_random() % 2800) / 1000.0f;
+        if ((esp_random() % 10) < 5) {
+            _idleLookX = 0.0f;
+            _idleLookY = 0.0f;
+        } else {
+            _idleLookX = (static_cast<int32_t>(esp_random() % 25) - 12) * 1.0f;
+            _idleLookY = (static_cast<int32_t>(esp_random() % 13) - 6) * 1.0f;
         }
-        _display.clearDisplay();
-        _state = item.value;
-        _display.drawBitmap(
-            0,
-            0,
-            item.bitmap,
-            FaceBitmaps::WIDTH,
-            FaceBitmaps::HEIGHT,
-            SSD1306_WHITE
-        );
-        _display.display();
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Revient à l'émotion par défaut si le délai de retour automatique expire.
+    void checkAutoRevert(uint32_t now) {
+        uint32_t delayMs = _revertDelayMs.load();
+        if (delayMs == 0) return;
+
+        Emotion defaultEmo = _defaultEmotion.load();
+        if (_targetEmotion.load() == defaultEmo) return;
+
+        uint32_t lastChange = _lastEmotionChangeMs.load();
+        if (static_cast<int32_t>(now - lastChange) >= static_cast<int32_t>(delayMs)) {
+            _targetEmotion.store(defaultEmo);
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Avance l'allumage CRT, interpole la pose vers son pattern et cligne.
+    void updatePose(Emotion emotion, float dt) {
+        _time += dt;
+        updateIdleGaze();
+
+        _pose.crtW = std::min(1.0f, _time / 0.25f);
+        if (_time < 0.25f) {
+            _pose.crtH = 0.0f;
+        } else {
+            float open = std::min(1.0f, (_time - 0.25f) / 0.30f);
+            _pose.crtH = open * (_time < 0.55f ? 1.06f : 1.0f);
+        }
+
+        FacePose target = FacePatterns::computePose(emotion, _time, _idleLookX, _idleLookY);
+
+        _pose.mood = approach(_pose.mood, target.mood, FACE_SPEED, dt);
+        _pose.shame = approach(_pose.shame, target.shame, FACE_SPEED, dt);
+        _pose.happy = approach(_pose.happy, target.happy, FACE_SPEED, dt);
+        _pose.zen = approach(_pose.zen, target.zen, FACE_SPEED, dt);
+        _pose.sleep = approach(_pose.sleep, target.sleep, FACE_SPEED, dt);
+        _pose.lookX = approach(_pose.lookX, target.lookX, FACE_SPEED, dt);
+        _pose.lookY = approach(_pose.lookY, target.lookY, FACE_SPEED, dt);
+        _pose.mouth = approach(_pose.mouth, target.mouth, MOUTH_SPEED, dt);
+        _pose.eyeScaleL = approach(_pose.eyeScaleL, target.eyeScaleL, FACE_SPEED, dt);
+        _pose.eyeScaleR = approach(_pose.eyeScaleR, target.eyeScaleR, FACE_SPEED, dt);
+        _pose.browOffsetL = approach(_pose.browOffsetL, target.browOffsetL, FACE_SPEED, dt);
+        _pose.browOffsetR = approach(_pose.browOffsetR, target.browOffsetR, FACE_SPEED, dt);
+        _pose.browAngleL = approach(_pose.browAngleL, target.browAngleL, FACE_SPEED, dt);
+        _pose.browAngleR = approach(_pose.browAngleR, target.browAngleR, FACE_SPEED, dt);
+        _pose.wavyMouth = approach(_pose.wavyMouth, target.wavyMouth, FACE_SPEED, dt);
+        _pose.bobY = approach(_pose.bobY, target.bobY, FACE_SPEED, dt);
+
+        if (_time > _nextBlink + 0.2f) {
+            _nextBlink = _time + 2.5f + (esp_random() % 3000) / 1000.0f;
+        }
+        bool disableBlink = (_pose.happy >= 0.5f || _pose.zen >= 0.5f || _pose.sleep >= 0.5f);
+        _pose.blink = disableBlink ? 0.0f : std::max(0.0f, 1.0f - fabsf(_time - _nextBlink) / 0.1f);
     }
 
 public:
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise FaceService avec une référence vers l'écran OLED.
+    // Initialise FaceService avec une référence vers l'écran OLED SSD1306.
     FaceService(Adafruit_SSD1306& display): _display(display) {}
 
     ////////////////////////////////////////////////////////////////////////////
-    // Démarre le bus I2C et initialise le contrôleur OLED SSD1306.
+    // Démarre le bus I2C à 400 kHz et initialise l'écran OLED SSD1306.
     void begin() {
         Wire.begin(Pins::OLED_SDA, Pins::OLED_SCL);
+        Wire.setClock(400000);
         _display.begin(SSD1306_SWITCHCAPVCC, Pins::OLED_ADDR);
+        _display.clearDisplay();
+        _display.display();
+        _lastFrameMs = millis();
+        _lastEmotionChangeMs.store(_lastFrameMs);
+        _initialized = true;
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Applique une émotion directement à partir de sa valeur d'enum Emotion.
+    // Définit l'émotion par défaut et le délai de retour automatique (0 = off).
+    void setDefaultEmotion(Emotion emotion, uint32_t revertDelayMs = 0) {
+        _defaultEmotion.store(emotion);
+        _revertDelayMs.store(revertDelayMs);
+        _lastEmotionChangeMs.store(millis());
+        _targetEmotion.store(emotion);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Met à jour l'émotion cible (thread-safe, sans accès direct au bus I2C).
     void setEmotion(Emotion emotion) {
-        for (const auto& item : EMOTIONS) {
-            if (item.value == emotion) {
-                apply(item);
-                return;
-            }
-        }
+        _lastEmotionChangeMs.store(millis());
+        _targetEmotion.store(emotion);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -65,10 +154,34 @@ public:
     bool setEmotion(const String& name) {
         for (const auto& item : EMOTIONS) {
             if (name.equalsIgnoreCase(item.name)) {
-                apply(item);
+                _lastEmotionChangeMs.store(millis());
+                _targetEmotion.store(item.value);
                 return true;
             }
         }
         return false;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Retourne l'émotion actuellement demandée pour le visage de Linn.
+    Emotion getEmotion() const {
+        return _targetEmotion.load();
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Met à jour l'animation et envoie la nouvelle frame sur l'écran OLED.
+    void update() {
+        if (!_initialized) return;
+
+        uint32_t now = millis();
+        float dt = std::clamp(static_cast<float>(now - _lastFrameMs) / 1000.0f, 0.001f, 0.05f);
+        _lastFrameMs = now;
+
+        checkAutoRevert(now);
+        Emotion emotion = _targetEmotion.load();
+        updatePose(emotion, dt);
+
+        FaceRenderer::draw(_display, _pose, emotion, _time);
+        _display.display();
     }
 };

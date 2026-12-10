@@ -1,20 +1,40 @@
 #pragma once
-#include <cstdint>
-#include "FaceBitmaps.hpp"
-
-enum class Emotion {Neutral, Happy, Angry, Ashamed};
 
 ////////////////////////////////////////////////////////////////////////////////
-// Associe le nom texte, l'identifiant enum et le bitmap OLED d'une émotion.
+// Identifiants des émotions et animations faciales affichables par Linn.
+enum class Emotion {
+    Neutral,
+    Happy,
+    Content,
+    Angry,
+    Ashamed,
+    Zen,
+    Thinking,
+    Confused,
+    Listening,
+    Speaking,
+    Surprised,
+    Sleeping
+};
+
+////////////////////////////////////////////////////////////////////////////////
+// Associe le nom texte (API HTTP / WebSocket) à son identifiant d'enum Emotion.
 struct EmotionItem {
     const char* name;
     Emotion value;
-    const uint8_t* bitmap;
 };
 
 constexpr EmotionItem EMOTIONS[] = {
-    {"neutral", Emotion::Neutral, FaceBitmaps::NEUTRAL},
-    {"happy", Emotion::Happy, FaceBitmaps::HAPPY},
-    {"angry", Emotion::Angry, FaceBitmaps::ANGRY},
-    {"ashamed", Emotion::Ashamed, FaceBitmaps::ASHAMED}
+    {"neutral", Emotion::Neutral},
+    {"happy", Emotion::Happy},
+    {"content", Emotion::Content},
+    {"angry", Emotion::Angry},
+    {"ashamed", Emotion::Ashamed},
+    {"zen", Emotion::Zen},
+    {"thinking", Emotion::Thinking},
+    {"confused", Emotion::Confused},
+    {"listening", Emotion::Listening},
+    {"speaking", Emotion::Speaking},
+    {"surprised", Emotion::Surprised},
+    {"sleeping", Emotion::Sleeping}
 };

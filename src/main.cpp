@@ -17,6 +17,7 @@
 #include "services/primitive/SpeakerService.hpp"
 #include "services/primitive/WebServerService.hpp"
 #include "services/primitive/MicService.hpp"
+#include "workers/FaceWorker.hpp"
 #include "workers/MicWorker.hpp"
 #include "workers/PipecatWorker.hpp"
 #include "workers/SpeakerWorker.hpp"
@@ -40,11 +41,12 @@ AfeService afeService;
 
 
 // workers
+FaceWorker faceWorker(face);
 WebServerWorker webServerWorker(server);
 SpeakerWorker speakerWorker(speaker);
 MicWorker micWorker(mic, afeService, speakerWorker);
 // service obligatoirement après un worker
-PipecatWsService pipecatWsService(wsClient, speakerWorker);
+PipecatWsService pipecatWsService(wsClient, speakerWorker, face);
 // workers suite
 PipecatWorker pipecatWorker(pipecatWsService, micWorker);
 
@@ -62,7 +64,8 @@ void setup() {
     Serial.begin(115200);
     pinMode(Pins::SWITCH, INPUT_PULLUP);
     face.begin();
-    face.setEmotion(Emotion::Neutral);
+    face.setDefaultEmotion(Emotion::Sleeping, FaceService::DEFAULT_REVERT_DELAY_MS);
+    faceWorker.start();
     speaker.begin();
     mic.begin();
     afeService.begin();

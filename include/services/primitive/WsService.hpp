@@ -28,6 +28,7 @@ private:
                 break;
             case WStype_CONNECTED:
                 Serial.println("Websocket connected");
+                onConnected();
                 break;
             case WStype_TEXT:
                 onTextReceived(
@@ -125,6 +126,10 @@ protected:
     ////////////////////////////////////////////////////////////////////////////
     // Hook appelé à la réception d'une trame binaire (à redéfinir en fille).
     virtual void onBinReceived(const uint8_t *payload, size_t size) {}
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Hook appelé lors de l'ouverture du WebSocket (à redéfinir en fille).
+    virtual void onConnected() {}
 
     ////////////////////////////////////////////////////////////////////////////
     // Hook appelé lors de la fermeture du WebSocket (à redéfinir en fille).
