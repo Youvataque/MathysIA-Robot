@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstring>
+
 ////////////////////////////////////////////////////////////////////////////////
 // Identifiants des émotions et animations faciales affichables par Linn.
 enum class Emotion {
@@ -38,3 +40,19 @@ constexpr EmotionItem EMOTIONS[] = {
     {"surprised", Emotion::Surprised},
     {"sleeping", Emotion::Sleeping}
 };
+
+////////////////////////////////////////////////////////////////////////////////
+// Convertit un nom d'émotion en identifiant Emotion (retourne true si trouvé,
+// false si le nom est nul ou inconnu).
+inline bool findEmotionItem(const char* name, Emotion& out) {
+    if (name == nullptr) return false;
+
+    for (const auto& item : EMOTIONS) {
+        if (strcmp(item.name, name) == 0) {
+            out = item.value;
+            return true;
+        }
+    }
+
+    return false;
+}

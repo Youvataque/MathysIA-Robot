@@ -64,7 +64,7 @@ public:
 
     ////////////////////////////////////////////////////////////////////////////
     // Parse les messages JSON de contrôle Pipecat et exécute l'action associée
-    // (clear_audio, hangup, idle_timeout, etc.).
+    // (clear_audio, hangup, idle_timeout, emotion, etc.).
     void onTextReceived(const char *message, size_t size) override {
         JsonDocument doc;
 
@@ -88,6 +88,11 @@ public:
                 disconnect();
                 break;
             case PipecatActionType::EMOTION:
+                {
+                    Emotion emotion;
+                    if (!findEmotionItem(doc["name"].as<const char*>(), emotion)) break;
+                    _face.setEmotion(emotion);
+                }
                 break;
         }
     }
