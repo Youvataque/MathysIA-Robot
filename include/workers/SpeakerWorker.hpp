@@ -25,12 +25,17 @@ private:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Boucle infinie dépilant les blocs AudioChunk pour les jouer sur le HP.
+    // Boucle infinie dépilant les AudioChunk à jouer sur le HP, ou envoyant
+    // des blocs de silence quand la Queue est vide pour fixer la latence DMA.
     void run() {
+        int16_t empty[CHUNK_SIZE] = {0};
+
         while (true) {
             AudioChunk chunk;
-            if (xQueueReceive(_queue, &chunk, portMAX_DELAY) == pdTRUE) {
+            if (xQueueReceive(_queue, &chunk, 0) == pdTRUE) {
                 _speaker.playSound(chunk.samples, chunk.size);
+            } else {
+                _speaker.playSound(empty, CHUNK_SIZE);
             }
         }
     }

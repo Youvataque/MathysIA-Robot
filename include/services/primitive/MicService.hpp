@@ -3,6 +3,7 @@
 #include "ESP_I2S.h"
 #include "config/Pins.hpp"
 #include "hal/i2s_types.h"
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -12,6 +13,8 @@
 class MicService {
 private:
   I2SClass& _i2s;
+  float _moyenne = 0.0f;
+  bool _isFirstValue = true;
 
   //////////////////////////////////////////////////////////////////////////////
   // Lit un bloc d'octets bruts depuis le bus I2S dans un tampon int32_t
@@ -26,11 +29,32 @@ private:
   }
 
   //////////////////////////////////////////////////////////////////////////////
+  // Met à jour la moyenne glissante (EMA) estimant le décalage continu du mic.
+  void updateMoyenne(int16_t value) {
+      if (_isFirstValue) {
+          _moyenne = value;
+          _isFirstValue = false;
+      } else {
+          _moyenne = _moyenne * 0.995f + value * 0.005f;
+      }
+  }
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Soustrait le décalage continu estimé et borne l'échantillon en int16_t.
+  int16_t fixMicDefault(int16_t value) {
+      float tempVal = value - _moyenne;
+      return static_cast<int16_t>(std::clamp<float>(tempVal, INT16_MIN, INT16_MAX));
+  }
+
+  //////////////////////////////////////////////////////////////////////////////
   // Convertit un lot d'échantillons 32-bit en 16-bit (>> 16) et les copie
   // dans le tampon résultat à partir de l'indice position.
   void mergeTabInResult(int32_t *tab, int16_t *result, size_t position, size_t size) {
       for (size_t x = 0; x < size; x++) {
-          result[x + position] = tab[x] >> 16;
+          int16_t tempVal = tab[x] >> 16;
+
+          updateMoyenne(tempVal);
+          result[x + position] = fixMicDefault(tempVal);
       }
   }
 
