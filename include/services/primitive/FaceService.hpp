@@ -1,8 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <Adafruit_SSD1306.h>
-#include <Wire.h>
+#include <LovyanGFX.hpp>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -10,12 +9,12 @@
 #include "assets/Emotion.hpp"
 #include "assets/FacePatterns.hpp"
 #include "assets/FaceRenderer.hpp"
-#include "config/Pins.hpp"
+#include "config/ScreenConfig.hpp"
 #include "types/FacePose.hpp"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Service primitif pilotant l'état facial de Linn : initialisation I2C/OLED,
-// retour automatique vers l'émotion par défaut et interpolation par ressorts.
+// Service primitif pilotant l'état facial de Linn : init SPI ST7789 + sprite
+// PSRAM, retour automatique vers l'émotion par défaut et ressorts d'animation.
 class FaceService {
 public:
     static constexpr uint32_t DEFAULT_REVERT_DELAY_MS = 6000;
@@ -23,8 +22,10 @@ public:
 private:
     static constexpr float FACE_SPEED = 9.0f;
     static constexpr float MOUTH_SPEED = 16.0f;
+    static constexpr uint8_t LANDSCAPE_ROTATION = 1;
 
-    Adafruit_SSD1306& _display;
+    LinnDisplay& _display;
+    lgfx::LGFX_Sprite _canvas;
     std::atomic<Emotion> _targetEmotion{Emotion::Sleeping};
     std::atomic<Emotion> _defaultEmotion{Emotion::Sleeping};
     std::atomic<uint32_t> _revertDelayMs{DEFAULT_REVERT_DELAY_MS};
@@ -54,8 +55,8 @@ private:
             _idleLookX = 0.0f;
             _idleLookY = 0.0f;
         } else {
-            _idleLookX = (static_cast<int32_t>(esp_random() % 25) - 12) * 1.0f;
-            _idleLookY = (static_cast<int32_t>(esp_random() % 13) - 6) * 1.0f;
+            _idleLookX = (static_cast<int32_t>(esp_random() % 33) - 16) * 1.0f;
+            _idleLookY = (static_cast<int32_t>(esp_random() % 17) - 8) * 1.0f;
         }
     }
 
@@ -75,18 +76,22 @@ private:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Avance l'allumage CRT, interpole la pose vers son pattern et cligne.
+    // Avance l'allumage CRT, le faisceau, les ressorts de pose et le clignement.
     void updatePose(Emotion emotion, float dt) {
         _time += dt;
         updateIdleGaze();
 
+        // Allumage cathodique repris de useLinnPose.ts (ligne, ouverture, voile).
         _pose.crtW = std::min(1.0f, _time / 0.25f);
         if (_time < 0.25f) {
             _pose.crtH = 0.0f;
+            _pose.glow = 0.0f;
         } else {
             float open = std::min(1.0f, (_time - 0.25f) / 0.30f);
             _pose.crtH = open * (_time < 0.55f ? 1.06f : 1.0f);
+            _pose.glow = std::max(0.0f, 1.0f - (_time - 0.25f) / 0.75f);
         }
+        _pose.beam = fmodf(_time, 2.0f) / 2.0f;
 
         FacePose target = FacePatterns::computePose(emotion, _time, _idleLookX, _idleLookY);
 
@@ -116,17 +121,24 @@ private:
 
 public:
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise FaceService avec une référence vers l'écran OLED SSD1306.
-    FaceService(Adafruit_SSD1306& display): _display(display) {}
+    // Initialise FaceService avec une référence vers l'écran SPI LinnDisplay.
+    FaceService(LinnDisplay& display): _display(display), _canvas(&display) {}
 
     ////////////////////////////////////////////////////////////////////////////
-    // Démarre le bus I2C à 400 kHz et initialise l'écran OLED SSD1306.
+    // Initialise l'écran ST7789 en paysage 320x170 et alloue le sprite en PSRAM.
     void begin() {
-        Wire.begin(Pins::OLED_SDA, Pins::OLED_SCL);
-        Wire.setClock(400000);
-        _display.begin(SSD1306_SWITCHCAPVCC, Pins::OLED_ADDR);
-        _display.clearDisplay();
-        _display.display();
+        _display.init();
+        _display.setRotation(LANDSCAPE_ROTATION);
+        _display.setBrightness(160);
+        _display.fillScreen(FacePatterns::COLOR_INK);
+
+        _canvas.setPsram(true);
+        _canvas.setColorDepth(16);
+        if (!_canvas.createSprite(FacePatterns::SCREEN_W, FacePatterns::SCREEN_H)) {
+            Serial.println("[FaceService] Failed to allocate 320x170 sprite");
+            return;
+        }
+
         _lastFrameMs = millis();
         _lastEmotionChangeMs.store(_lastFrameMs);
         _initialized = true;
@@ -142,7 +154,7 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Met à jour l'émotion cible (thread-safe, sans accès direct au bus I2C).
+    // Met à jour l'émotion cible (thread-safe, sans accès direct au bus SPI).
     void setEmotion(Emotion emotion) {
         _lastEmotionChangeMs.store(millis());
         _targetEmotion.store(emotion);
@@ -169,7 +181,7 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Met à jour l'animation et envoie la nouvelle frame sur l'écran OLED.
+    // Met à jour l'animation et transfère la frame en DMA vers l'écran ST7789.
     void update() {
         if (!_initialized) return;
 
@@ -181,7 +193,7 @@ public:
         Emotion emotion = _targetEmotion.load();
         updatePose(emotion, dt);
 
-        FaceRenderer::draw(_display, _pose, emotion, _time);
-        _display.display();
+        FaceRenderer::draw(_canvas, _pose, emotion, _time);
+        _canvas.pushSprite(0, 0);
     }
 };

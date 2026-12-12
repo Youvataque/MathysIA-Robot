@@ -5,7 +5,7 @@
 #include <freertos/task.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// Worker FreeRTOS exécutant la boucle d'animation OLED (30 FPS) sur le Core 1
+// Worker FreeRTOS exécutant la boucle d'animation écran (30 FPS) sur le Core 1
 // à basse priorité pour ne jamais perturber les tâches audio I2S.
 class FaceWorker {
 private:
@@ -47,7 +47,7 @@ public:
         xTaskCreatePinnedToCore(
             taskEntry,
             "Face",
-            4096,
+            6144,
             this,
             1,
             &_taskHandle,

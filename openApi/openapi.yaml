@@ -3,7 +3,7 @@ info:
   title: Linn AI Robot HTTP API
   version: 1.1.0
   description: >
-    Embedded HTTP API on Linn's ESP32-S3 (health check, dynamic looping OLED
+    Embedded HTTP API on Linn's ESP32-S3 (health check, dynamic looping CRT
     facial animations, streaming I2S audio playback, and speaker volume control).
     Any unknown route returns 404 JSON `{"message": "Route not found."}`.
 
@@ -74,7 +74,7 @@ components:
         emotion:
           type: string
           description: >
-            Target looping facial animation (smoothly interpolated on OLED, case-insensitive):
+            Target looping facial animation (smoothly interpolated on screen, case-insensitive):
             neutral (idle/blinking), happy (joyful ^ ^ eyes), content (warm smile),
             angry (furrowed brows), ashamed (blushing/wavy mouth), zen (calm U U eyes),
             thinking (looking up with animated dots), confused (asymmetric brows with ?),
@@ -143,7 +143,7 @@ paths:
 
   /emotionsList:
     get:
-      summary: List available OLED facial animations
+      summary: List available facial animations
       operationId: getEmotionsList
       tags:
         - Face
@@ -161,7 +161,7 @@ paths:
 
   /setEmotion:
     post:
-      summary: Set the looping facial animation displayed on Linn's OLED screen
+      summary: Set the looping facial animation displayed on Linn's screen
       operationId: setEmotion
       tags:
         - Face

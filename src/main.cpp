@@ -1,12 +1,10 @@
 #include <Arduino.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
 #include <ESP_I2S.h>
 #include <WebServer.h>
-#include <Wire.h>
 #include "WebSocketsClient.h"
 #include "assets/Emotion.hpp"
 #include "config/Pins.hpp"
+#include "config/ScreenConfig.hpp"
 #include "controllers/FaceController.hpp"
 #include "controllers/HealthController.hpp"
 #include "controllers/SpeakerController.hpp"
@@ -24,7 +22,7 @@
 #include "workers/WebServerWorker.hpp"
 
 //hardware
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
+LinnDisplay display;
 I2SClass i2sSpeaker;
 I2SClass i2sMic;
 
