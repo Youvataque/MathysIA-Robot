@@ -4,7 +4,6 @@
 #include "services/primitive/MicService.hpp"
 #include "types/AudioChunk.hpp"
 #include "workers/SpeakerWorker.hpp"
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -20,7 +19,6 @@ private:
     MicService& _mic;
     AfeService& _afe;
     SpeakerWorker& _speaker;
-    std::atomic<bool> _isListening = false;
     TaskHandle_t _feedTaskHandle = nullptr;
     TaskHandle_t _fetchTaskHandle = nullptr;
     QueueHandle_t _queue = nullptr;
@@ -80,13 +78,13 @@ private:
 
     ////////////////////////////////////////////////////////////////////////////
     // Boucle infinie récupérant les blocs filtrés d'ESP-AFE et les poussant
-    // dans la Queue tant que l'écoute est active.
+    // en continu dans la Queue de sortie.
     void runFetch() {
         int16_t cleanTab[CHUNK_SIZE * 2];
 
         while (true) {
             size_t count = _afe.fetch(cleanTab, CHUNK_SIZE * 2);
-            if (_isListening && count > 0) {
+            if (count > 0) {
                 pushCleanAudio(cleanTab, count);
             }
         }
@@ -126,25 +124,19 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Active la capture si besoin et dépile un AudioChunk (retourne true si
-    // un bloc était disponible dans la Queue, false sinon).
+    // Dépile un AudioChunk nettoyé depuis la Queue (retourne true si un bloc
+    // était disponible, false sinon).
     bool listen(AudioChunk& chunk) {
         if (_queue == nullptr) return false;
 
-        if (!_isListening) _isListening = true;
-        if (xQueueReceive(_queue, &chunk, 0) == pdTRUE) {
-            return true;
-        }
-
-        return false;
+        return xQueueReceive(_queue, &chunk, 0) == pdTRUE;
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Vide la Queue audio et désactive la capture sur le worker micro.
-    void stopListen() {
-        _isListening = false;
-
+    // Vide les blocs audio en attente dans la Queue de sortie.
+    void clear() {
         if (_queue == nullptr) return ;
+
         xQueueReset(_queue);
     }
 };

@@ -1,8 +1,6 @@
 #pragma once
 
 #include "ESP_I2S.h"
-#include "config/Pins.hpp"
-#include "hal/i2s_types.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -26,21 +24,8 @@ private:
     }
 public:
     ////////////////////////////////////////////////////////////////////////////
-    // Initialise SpeakerService avec une référence vers l'interface I2SClass.
+    // Initialise SpeakerService avec une référence vers le bus I2S partagé.
     SpeakerService(I2SClass& i2s): _i2s(i2s) {}
-
-    ////////////////////////////////////////////////////////////////////////////
-    // Configure les broches I2S et démarre le bus en 16 kHz 32-bit mono/both.
-    void begin() {
-        _i2s.setPins(Pins::HP_BCLK, Pins::HP_LRC, Pins::HP_DIN);
-        _i2s.begin(
-            I2S_MODE_STD,
-            16000,
-            I2S_DATA_BIT_WIDTH_32BIT,
-            I2S_SLOT_MODE_MONO,
-            I2S_STD_SLOT_BOTH
-        );
-    }
 
     ////////////////////////////////////////////////////////////////////////////
     // Met à jour le volume logiciel s'il est compris entre 0.0 et 1.0.

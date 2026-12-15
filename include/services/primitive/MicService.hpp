@@ -1,8 +1,6 @@
 #pragma once
 
 #include "ESP_I2S.h"
-#include "config/Pins.hpp"
-#include "hal/i2s_types.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -60,21 +58,8 @@ private:
 
 public:
   //////////////////////////////////////////////////////////////////////////////
-  // Initialise MicService avec une référence vers l'interface I2SClass.
+  // Initialise MicService avec une référence vers le bus I2S partagé.
   MicService(I2SClass& i2s): _i2s(i2s) {}
-
-  //////////////////////////////////////////////////////////////////////////////
-  // Configure les broches I2S du micro et démarre le bus en 16 kHz 32-bit left.
-  void begin() {
-      _i2s.setPins(Pins::MIC_SCK, Pins::MIC_WS, -1, Pins::MIC_SD);
-      _i2s.begin(
-          I2S_MODE_STD,
-          16000,
-          I2S_DATA_BIT_WIDTH_32BIT,
-          I2S_SLOT_MODE_MONO,
-          I2S_STD_SLOT_LEFT
-      );
-  }
 
   //////////////////////////////////////////////////////////////////////////////
   // Capture sampleCount échantillons audio par lots de 256 et remplit result

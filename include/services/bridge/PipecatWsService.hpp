@@ -18,7 +18,6 @@ private:
 
     SpeakerWorker& _speaker;
     FaceService& _face;
-    bool _hangingUp = false;
 
 public:
 
@@ -41,18 +40,26 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Réveille le visage de Linn en mode neutre à l'ouverture de la session.
+    // Rallume immédiatement l'écran et active la connexion WebSocket Pipecat.
+    void connect() {
+        _face.wakeUp(false);
+        WsService::connect();
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Réveille le visage en mode neutre et bloque l'extinction pendant l'appel.
     void onConnected() override {
+        _face.wakeUp(true);
         _face.setDefaultEmotion(Emotion::Neutral, 0);
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Passe le visage en veille par défaut et coupe la session si un hangup
-    // était attendu, sinon laisse la reconnexion automatique active.
+    // Passe le visage en veille, lance le timer d'extinction (10 min) et coupe
+    // la session WebSocket pour repasser automatiquement en écoute wakeword.
     void onDisconnected() override {
         _face.setDefaultEmotion(Emotion::Sleeping, FaceService::DEFAULT_REVERT_DELAY_MS);
-        if (_hangingUp) WsService::disconnect();
-        _hangingUp = false;
+        _face.startIdlePowerOff();
+        WsService::disconnect();
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -82,7 +89,6 @@ public:
                 _speaker.clearAudio();
                 break;
             case PipecatActionType::HANGUP:
-                _hangingUp = true;
                 break;
             case PipecatActionType::IDLE_TIMEOUT:
                 disconnect();

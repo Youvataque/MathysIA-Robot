@@ -18,11 +18,13 @@
 class FaceService {
 public:
     static constexpr uint32_t DEFAULT_REVERT_DELAY_MS = 6000;
+    static constexpr uint32_t SCREEN_OFF_DELAY_MS = 10UL * 60UL * 1000UL;
 
 private:
     static constexpr float FACE_SPEED = 9.0f;
     static constexpr float MOUTH_SPEED = 16.0f;
     static constexpr uint8_t LANDSCAPE_ROTATION = 1;
+    static constexpr uint8_t DEFAULT_BRIGHTNESS = 160;
 
     LinnDisplay& _display;
     lgfx::LGFX_Sprite _canvas;
@@ -30,13 +32,17 @@ private:
     std::atomic<Emotion> _defaultEmotion{Emotion::Sleeping};
     std::atomic<uint32_t> _revertDelayMs{DEFAULT_REVERT_DELAY_MS};
     std::atomic<uint32_t> _lastEmotionChangeMs{0};
+    std::atomic<bool> _idleTimerActive{true};
+    std::atomic<uint32_t> _idleSinceMs{0};
     FacePose _pose{};
     float _time = 0.0f;
+    float _powerOnTime = 0.0f;
     float _nextBlink = 2.4f;
     float _nextGaze = 1.8f;
     float _idleLookX = 0.0f;
     float _idleLookY = 0.0f;
     uint32_t _lastFrameMs = 0;
+    bool _screenOff = false;
     bool _initialized = false;
 
     ////////////////////////////////////////////////////////////////////////////
@@ -82,14 +88,15 @@ private:
         updateIdleGaze();
 
         // Allumage cathodique repris de useLinnPose.ts (ligne, ouverture, voile).
-        _pose.crtW = std::min(1.0f, _time / 0.25f);
-        if (_time < 0.25f) {
+        float crtT = _time - _powerOnTime;
+        _pose.crtW = std::min(1.0f, crtT / 0.25f);
+        if (crtT < 0.25f) {
             _pose.crtH = 0.0f;
             _pose.glow = 0.0f;
         } else {
-            float open = std::min(1.0f, (_time - 0.25f) / 0.30f);
-            _pose.crtH = open * (_time < 0.55f ? 1.06f : 1.0f);
-            _pose.glow = std::max(0.0f, 1.0f - (_time - 0.25f) / 0.75f);
+            float open = std::min(1.0f, (crtT - 0.25f) / 0.30f);
+            _pose.crtH = open * (crtT < 0.55f ? 1.06f : 1.0f);
+            _pose.glow = std::max(0.0f, 1.0f - (crtT - 0.25f) / 0.75f);
         }
         _pose.beam = fmodf(_time, 2.0f) / 2.0f;
 
@@ -129,7 +136,7 @@ public:
     void begin() {
         _display.init();
         _display.setRotation(LANDSCAPE_ROTATION);
-        _display.setBrightness(160);
+        _display.setBrightness(DEFAULT_BRIGHTNESS);
         _display.fillScreen(FacePatterns::COLOR_INK);
 
         _canvas.setPsram(true);
@@ -141,7 +148,22 @@ public:
 
         _lastFrameMs = millis();
         _lastEmotionChangeMs.store(_lastFrameMs);
+        _idleSinceMs.store(_lastFrameMs);
         _initialized = true;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Rallume l'écran (thread-safe) et suspend l'extinction si keepAwake=true.
+    void wakeUp(bool keepAwake = false) {
+        _idleSinceMs.store(millis());
+        _idleTimerActive.store(!keepAwake);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // Démarre le compte à rebours d'extinction écran (10 min sans connexion).
+    void startIdlePowerOff() {
+        _idleSinceMs.store(millis());
+        _idleTimerActive.store(true);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -181,13 +203,34 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    // Met à jour l'animation et transfère la frame en DMA vers l'écran ST7789.
+    // Gère la veille matérielle (10 min), met à jour l'animation et pousse DMA.
     void update() {
         if (!_initialized) return;
 
         uint32_t now = millis();
         float dt = std::clamp(static_cast<float>(now - _lastFrameMs) / 1000.0f, 0.001f, 0.05f);
         _lastFrameMs = now;
+
+        bool shouldSleep = _idleTimerActive.load()
+            && (now - _idleSinceMs.load() >= SCREEN_OFF_DELAY_MS);
+        if (shouldSleep) {
+            if (!_screenOff) {
+                _display.fillScreen(FacePatterns::COLOR_INK);
+                _display.sleep();
+                _screenOff = true;
+            }
+            return;
+        }
+
+        if (_screenOff) {
+            _display.wakeup();
+            _display.setBrightness(DEFAULT_BRIGHTNESS);
+            _screenOff = false;
+            _powerOnTime = _time;
+            _pose.crtW = 0.0f;
+            _pose.crtH = 0.0f;
+            _pose.glow = 0.0f;
+        }
 
         checkAutoRevert(now);
         Emotion emotion = _targetEmotion.load();

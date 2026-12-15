@@ -27,9 +27,14 @@ def _extra_include_flags(framework_dir, libdeps_dir):
             lib_dir = os.path.join(libdeps_dir, entry)
             if not os.path.isdir(lib_dir):
                 continue
+            inc_dir = os.path.join(lib_dir, "include")
             src_dir = os.path.join(lib_dir, "src")
-            target_dir = src_dir if os.path.isdir(src_dir) else lib_dir
-            flags.append(f"-I{target_dir}")
+            if os.path.isdir(inc_dir):
+                flags.append(f"-I{inc_dir}")
+            if os.path.isdir(src_dir):
+                flags.append(f"-I{src_dir}")
+            elif not os.path.isdir(inc_dir):
+                flags.append(f"-I{lib_dir}")
 
     return flags
 

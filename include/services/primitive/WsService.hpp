@@ -63,6 +63,12 @@ public:
     }
 
     ////////////////////////////////////////////////////////////////////////////
+    // Indique si la session WebSocket est activée (connectée ou en connexion).
+    bool isActive() const {
+        return _isActive;
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
     // Indique si la connexion WebSocket est actuellement établie.
     bool isConnected() {
         return _wsClient.isConnected();
